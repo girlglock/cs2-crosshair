@@ -370,7 +370,7 @@ export function buildSearch(
 
     const hidePreview = () => preview.classList.add("hidden");
 
-    const statIcon = (name: string) => iconUrl.replace(/[^/]*$/, "stats/" + name + ".svg");
+    const statIcon = (name: string) => new URL(iconUrl.replace(/[^/]*$/, "stats/" + name + ".svg"), document.baseURI).href;
 
     const buildCard = (image: HTMLCanvasElement | null, stats: Stats | null) => {
         const card = element("div", "crosshair-card");

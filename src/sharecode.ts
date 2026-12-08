@@ -254,34 +254,60 @@ const CSGO_PRESET_COLORS: [number, number, number][] = [
     [50, 50, 250],
     [50, 250, 250],
 ];
-
-const CSGO_STYLES: Style[] = [Style.DynamicCross, Style.StaticCross, Style.DynamicCrossClassic, Style.DynamicCross, Style.StaticCross, Style.LegacyShotFeedback];
-
+//panther CWeaponCSBase::DrawCrosshair
 function convertCsgo(old: Uint8Array, screenHeight: number): CrosshairSettings {
     const signed = (byte: number) => (byte > 127 ? byte - 256 : byte);
-    const pixels = (value: number) => roundf((value * screenHeight) / 480);
+    const yres = (value: number) => roundf((value * screenHeight) / 480);
 
+    const gap = signed(old[2]) / 10;
+    const outlineThickness = old[3] / 2;
+    const style = (old[13] & 0xf) >> 1;
+    const useAlpha = ((old[13] >> 6) & 1) === 1;
     const preset = old[10] & 7;
     const [r, g, b] = CSGO_PRESET_COLORS[preset] ?? [old[4], old[5], old[6]];
-    const alpha = (old[13] >> 6) & 1 ? old[7] : 255;
+    const alpha = useAlpha ? old[7] : 200;
 
     const settings = defaultSettings();
 
     settings.screenHeight = screenHeight;
-    settings.style = CSGO_STYLES[(old[13] & 0xf) >> 1] ?? Style.StaticCross;
     settings.recoil = (old[8] >> 7) === 1;
-    settings.outline = old[10] & 8 ? Outline.Full : Outline.None;
     settings.dot = ((old[13] >> 4) & 1) === 1;
     settings.tStyle = ((old[13] >> 7) & 1) === 1;
-    settings.gap = Math.min(3840, Math.max(-3840, pixels(signed(old[2]) / 10)));
-    settings.thickness = Math.min(32, Math.max(1, pixels(old[12] / 10)));
-    settings.length = Math.min(255, Math.max(0, pixels((old[14] | ((old[15] & 0x1f) << 8)) / 10)));
+    settings.thickness = Math.min(32, Math.max(1, yres(old[12] / 10)));
+    settings.length = Math.min(255, Math.max(0, yres((old[14] | ((old[15] & 0x1f) << 8)) / 10)));
     settings.color = { r, g, b, a: alpha };
     settings.outlineColor = { r: 0, g: 0, b: 0, a: alpha };
     settings.splitDist = old[8] & 0x7f;
     settings.innerSplitAlpha = Math.min(1, (old[10] >> 4) / 10);
     settings.outerSplitAlpha = Math.min(1, Math.max(0.3, (old[11] & 0xf) / 10));
     settings.splitRatio = Math.min(1, (old[11] >> 4) / 10);
+
+    if (!(old[10] & 8)) {
+        settings.outline = Outline.None;
+    } else {
+        settings.outline = outlineThickness < 1 ? Outline.Half : Outline.Full;
+    }
+
+    const offset = Math.ceil(settings.thickness / 2);
+
+    if (style === 2 || style === 3) {
+        settings.style = Style.DynamicCrossClassic;
+        settings.gap = Math.floor(gap) + offset;
+
+        if (style === 3) {
+            settings.splitDist = 127;
+            settings.innerSplitAlpha = 1;
+            settings.outerSplitAlpha = 1;
+        }
+    } else if (style === 4) {
+        settings.style = Style.StaticCross;
+        settings.gap = Math.trunc(4 + gap) + offset;
+    } else {
+        settings.style = Style.LegacyShotFeedback;
+        settings.gap = roundf((4 * screenHeight) / 1200 + gap) + offset;
+    }
+
+    settings.gap = Math.min(3840, Math.max(-3840, settings.gap));
 
     return settings;
 }

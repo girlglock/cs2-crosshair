@@ -7,6 +7,7 @@ You can view crosshairs directly using these URL patterns:
 
 - **crosshair code**: `https://c.girlglock.com/#{code}`
 - **steamID64**: `https://c.girlglock.com/#{steamid64}`
+- **steam custom url**: `https://c.girlglock.com/#id/{customurl}`
 - **leetify handle**: `https://c.girlglock.com/#@{leetifyhandle}`
 - **pro player**: `https://c.girlglock.com/#{name}`
 

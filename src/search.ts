@@ -5,7 +5,7 @@ import { element, sectionTitle } from "./ui.ts";
 type Player = [name: string, steamId: string, type: string];
 
 interface Lookup {
-    kind: "id" | "vanity-url";
+    kind: "id" | "vanity-url" | "steam-vanity";
     value: string;
     title: string;
     detail: string;
@@ -13,6 +13,7 @@ interface Lookup {
 
 const STEAM_ID64 = /^7656119\d{10}$/;
 const HANDLE = /^[A-Za-z0-9_.-]{2,64}$/;
+const STEAM_VANITY = /^[A-Za-z0-9_-]{2,32}$/;
 const MAX_RESULTS = 8;
 
 const LOCAL = import.meta.env.DEV || ["localhost", "127.0.0.1"].includes(location.hostname);
@@ -73,36 +74,61 @@ function matchPlayers(query: string): Lookup[] {
         .map(({ player: [name, steamId, type] }) => ({ kind: "id", value: steamId, title: name, detail: type + " - " + steamId }));
 }
 
-function parseLookup(text: string): Lookup | null {
+function parseLookups(text: string): Lookup[] {
     const trimmed = text.trim();
 
     if (STEAM_ID64.test(trimmed)) {
-        return { kind: "id", value: trimmed, title: trimmed, detail: "SteamID64 on Leetify" };
+        return [{ kind: "id", value: trimmed, title: trimmed, detail: "SteamID64 on Leetify" }];
     }
 
     const profileLink = /(?:steamcommunity\.com\/profiles|leetify\.com\/app\/profile)\/(7656119\d{10})/i.exec(trimmed);
 
     if (profileLink) {
-        return { kind: "id", value: profileLink[1], title: profileLink[1], detail: "SteamID64 on Leetify" };
+        return [{ kind: "id", value: profileLink[1], title: profileLink[1], detail: "SteamID64 on Leetify" }];
+    }
+
+    const steamLink = /steamcommunity\.com\/id\/([A-Za-z0-9_-]{2,32})/i.exec(trimmed);
+
+    if (steamLink) {
+        return [{ kind: "steam-vanity", value: steamLink[1], title: steamLink[1], detail: "Steam custom URL" }];
     }
 
     const handleLink = /leetify\.com\/@([A-Za-z0-9_.-]+)/i.exec(trimmed);
-    const handle = handleLink?.[1] ?? (HANDLE.test(trimmed) ? trimmed : null);
 
-    if (handle) {
-        return { kind: "vanity-url", value: handle, title: "@" + handle, detail: "Leetify handle" };
+    if (handleLink) {
+        return [{ kind: "vanity-url", value: handleLink[1], title: "@" + handleLink[1], detail: "Leetify handle" }];
     }
 
-    return null;
+    const lookups: Lookup[] = [];
+    const handle = trimmed.replace(/^@/, "");
+
+    if (HANDLE.test(handle)) {
+        lookups.push({ kind: "vanity-url", value: handle, title: "@" + handle, detail: "Leetify handle" });
+    }
+
+    if (!trimmed.startsWith("@") && STEAM_VANITY.test(trimmed)) {
+        lookups.push({ kind: "steam-vanity", value: trimmed, title: trimmed, detail: "Steam custom URL" });
+    }
+
+    return lookups;
 }
 
 function lookupHash(lookup: Lookup): string {
+    if (lookup.kind === "steam-vanity") {
+        return "id/" + lookup.value;
+    }
+
     return lookup.kind === "id" ? lookup.value : "@" + lookup.value;
 }
 
 function parseHashLookup(text: string): Lookup | null {
     const trimmed = text.trim();
     const handle = /^@([A-Za-z0-9_.-]{1,64})$/.exec(trimmed);
+    const steamVanity = /^id\/([A-Za-z0-9_-]{2,32})\/?$/.exec(trimmed);
+
+    if (steamVanity) {
+        return { kind: "steam-vanity", value: steamVanity[1], title: steamVanity[1], detail: "Steam custom URL" };
+    }
 
     if (handle) {
         return { kind: "vanity-url", value: handle[1], title: "@" + handle[1], detail: "Leetify handle" };
@@ -115,12 +141,23 @@ function parseHashLookup(text: string): Lookup | null {
         return { kind: "id", value: player[1], title: player[0], detail: player[2] };
     }
 
-    return parseLookup(trimmed);
+    return parseLookups(trimmed)[0] ?? null;
 }
 
 async function fetchCrosshair(lookup: Lookup): Promise<{ code: string; name: string }> {
     if (!LEETIFY_BASE) {
         throw new Error("no cors proxy");
+    }
+
+    if (lookup.kind === "steam-vanity") {
+        const resolved = await fetch(`${LEETIFY_BASE}/steam/id/${encodeURIComponent(lookup.value)}`);
+        const steamId = resolved.ok ? /7656119\d{10}/.exec(await resolved.text())?.[0] : undefined;
+
+        if (!steamId) {
+            throw new Error(resolved.ok || resolved.status === 404 ? "steam profile " + lookup.value + " not found" : "steam timeout");
+        }
+
+        lookup = { ...lookup, kind: "id", value: steamId };
     }
 
     const url = `${LEETIFY_BASE}/api/profile/${lookup.kind}/${encodeURIComponent(lookup.value)}/crosshair`;
@@ -220,12 +257,14 @@ export function buildSearch(
 
     const update = () => {
         const text = entry.value;
-        const direct = parseLookup(text);
+        const typed = text.trim().toLowerCase();
 
         lookups = matchPlayers(text);
 
-        if (direct && !lookups.some((lookup) => lookup.title.toLowerCase() === text.trim().toLowerCase())) {
-            lookups.push(direct);
+        const exactPlayer = lookups.some((lookup) => lookup.title.toLowerCase() === typed);
+
+        if (!exactPlayer) {
+            lookups.push(...parseLookups(text));
         }
 
         results.replaceChildren(
@@ -268,7 +307,7 @@ export function buildSearch(
         } else if (event.key === "Enter") {
             event.preventDefault();
 
-            const lookup = lookups[selected] ?? parseLookup(entry.value);
+            const lookup = lookups[selected] ?? parseLookups(entry.value)[0];
 
             if (lookup) {
                 run(lookup);

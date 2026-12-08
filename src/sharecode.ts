@@ -14,7 +14,7 @@
 //  byte  22     (ads dot scale - 0.1) * 100
 //  byte  23-31  unused for now?
 //
-// for "CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx" codes only accept v3.. fuck anything older
+// for "CSGO-xxxxx-xxxxx-xxxxx-xxxxx-xxxxx" codes only accept v3.. older will be bonverted
 
 import { type CrosshairSettings, Outline, Style, defaultSettings, roundf } from "./settings.ts";
 
@@ -26,7 +26,7 @@ const LEGACY_DIGITS = 25;
 const LEGACY_BYTES = 18;
 
 export type DecodeResult =
-    | { ok: true; settings: CrosshairSettings; bytes: Uint8Array; legacy: boolean }
+    | { ok: true; settings: CrosshairSettings; bytes: Uint8Array; legacy: boolean; csgo: boolean }
     | { ok: false; error: string };
 
 function digitsToBytes(digits: string, byteCount: number): Uint8Array | null {
@@ -246,7 +246,47 @@ function convertLegacy(old: Uint8Array, current: CrosshairSettings): Uint8Array 
     return bytes;
 }
 
-function decodeLegacy(code: string): DecodeResult {
+//the game rejects csgo codes... poor attempt at converting
+const CSGO_PRESET_COLORS: [number, number, number][] = [
+    [250, 50, 50],
+    [50, 250, 50],
+    [250, 250, 50],
+    [50, 50, 250],
+    [50, 250, 250],
+];
+
+const CSGO_STYLES: Style[] = [Style.DynamicCross, Style.StaticCross, Style.DynamicCrossClassic, Style.DynamicCross, Style.StaticCross, Style.LegacyShotFeedback];
+
+function convertCsgo(old: Uint8Array, screenHeight: number): CrosshairSettings {
+    const signed = (byte: number) => (byte > 127 ? byte - 256 : byte);
+    const pixels = (value: number) => roundf((value * screenHeight) / 480);
+
+    const preset = old[10] & 7;
+    const [r, g, b] = CSGO_PRESET_COLORS[preset] ?? [old[4], old[5], old[6]];
+    const alpha = (old[13] >> 6) & 1 ? old[7] : 255;
+
+    const settings = defaultSettings();
+
+    settings.screenHeight = screenHeight;
+    settings.style = CSGO_STYLES[(old[13] & 0xf) >> 1] ?? Style.StaticCross;
+    settings.recoil = (old[8] >> 7) === 1;
+    settings.outline = old[10] & 8 ? Outline.Full : Outline.None;
+    settings.dot = ((old[13] >> 4) & 1) === 1;
+    settings.tStyle = ((old[13] >> 7) & 1) === 1;
+    settings.gap = Math.min(3840, Math.max(-3840, pixels(signed(old[2]) / 10)));
+    settings.thickness = Math.min(32, Math.max(1, pixels(old[12] / 10)));
+    settings.length = Math.min(255, Math.max(0, pixels((old[14] | ((old[15] & 0x1f) << 8)) / 10)));
+    settings.color = { r, g, b, a: alpha };
+    settings.outlineColor = { r: 0, g: 0, b: 0, a: alpha };
+    settings.splitDist = old[8] & 0x7f;
+    settings.innerSplitAlpha = Math.min(1, (old[10] >> 4) / 10);
+    settings.outerSplitAlpha = Math.min(1, Math.max(0.3, (old[11] & 0xf) / 10));
+    settings.splitRatio = Math.min(1, (old[11] >> 4) / 10);
+
+    return settings;
+}
+
+function decodeLegacy(code: string, csgoHeight: number): DecodeResult {
     const match = /^CSGO(-[A-Za-z0-9]{5}){5}$/.exec(code);
 
     if (!match) {
@@ -270,19 +310,21 @@ function decodeLegacy(code: string): DecodeResult {
     }
 
     if (old[1] <= 2) {
-        return { ok: false, error: "too old" };
+        const settings = convertCsgo(old, csgoHeight);
+
+        return { ok: true, settings, bytes: settingsToBytes(settings), legacy: true, csgo: true };
     }
 
     const bytes = convertLegacy(old, defaultSettings());
 
-    return { ok: true, settings: bytesToSettings(bytes), bytes, legacy: true };
+    return { ok: true, settings: bytesToSettings(bytes), bytes, legacy: true, csgo: false };
 }
 
-export function decodeShareCode(input: string): DecodeResult {
+export function decodeShareCode(input: string, csgoHeight = 1080): DecodeResult {
     const code = input.trim();
 
     if (code.startsWith("CSGO-")) {
-        return decodeLegacy(code);
+        return decodeLegacy(code, csgoHeight);
     }
 
     if (code.length !== 2 + CODE_DIGITS || !code.startsWith("CS")) {
@@ -309,5 +351,5 @@ export function decodeShareCode(input: string): DecodeResult {
 
     clampBytes(bytes);
 
-    return { ok: true, settings: bytesToSettings(bytes), bytes, legacy: false };
+    return { ok: true, settings: bytesToSettings(bytes), bytes, legacy: false, csgo: false };
 }

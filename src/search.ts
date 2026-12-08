@@ -148,7 +148,13 @@ export interface Search {
     lookup(text: string): Promise<boolean>;
 }
 
-export function buildSearch(container: HTMLElement, playersUrl: string, iconUrl: string, onLoad: (settings: CrosshairSettings, name: string, hash: string) => void): Search {
+export function buildSearch(
+    container: HTMLElement,
+    playersUrl: string,
+    iconUrl: string,
+    csgoHeight: () => number,
+    onLoad: (settings: CrosshairSettings, name: string, hash: string, csgo: boolean) => void,
+): Search {
     const wrap = element("div", "player-search");
     const entryRow = element("div", "player-search__entry");
     const icon = element("img", "player-search__icon");
@@ -197,14 +203,14 @@ export function buildSearch(container: HTMLElement, playersUrl: string, iconUrl:
 
         try {
             const { code, name } = await fetchCrosshair(lookup);
-            const decoded = decodeShareCode(code);
+            const decoded = decodeShareCode(code, csgoHeight());
 
             if (!decoded.ok) {
                 throw new Error(name + " still has the old pre fancy crosshair update code");
             }
 
-            onLoad(decoded.settings, name, hash);
-            setStatus("Loaded " + name + "'s crosshair");
+            onLoad(decoded.settings, name, hash, decoded.csgo);
+            setStatus("Loaded " + name + "'s crosshair" + (decoded.csgo ? ", converted from a CSGO code" : ""));
         } catch (error) {
             setStatus(error instanceof Error ? error.message : String(error), true);
         } finally {

@@ -132,12 +132,14 @@ const readHash = (): string => {
 const initialHash = readHash();
 
 let hashLookup: string | null = initialHash && !decodeShareCode(initialHash).ok ? initialHash : null;
+let fromCsgo = false;
 
 for (const candidate of [initialHash, stored.code ?? ""]) {
-    const result = candidate ? decodeShareCode(candidate) : null;
+    const result = candidate ? decodeShareCode(candidate, gameHeight) : null;
 
     if (result?.ok) {
         source = result.settings;
+        fromCsgo = result.csgo;
 
         if (source.screenHeight > 0 && source.screenHeight !== gameHeight) {
             gameHeight = source.screenHeight;
@@ -422,6 +424,7 @@ function edit<K extends keyof CrosshairSettings>(key: K) {
             settings[key] = value;
             source = cloneSettings(settings);
             hashLookup = null;
+            fromCsgo = false;
             onSettingsChanged();
         },
     };
@@ -460,9 +463,9 @@ let playerName = "";
 function buildStyleSettings(): void {
     const container = $("style-settings");
 
-    search = buildSearch(container, ASSET_BASE + "players.json", ASSET_BASE + "ui/search.svg", (next, name, hash) => {
+    search = buildSearch(container, ASSET_BASE + "players.json", ASSET_BASE + "ui/search.svg", () => gameHeight, (next, name, hash, csgo) => {
         playerName = name;
-        replaceSettings(next, true, hash);
+        replaceSettings(next, true, hash, csgo);
     });
     container.appendChild(sectionTitle("Style Settings"));
 
@@ -519,9 +522,10 @@ function onSettingsChanged(): void {
     save();
 }
 
-function replaceSettings(next: CrosshairSettings, applyHeight = false, lookup: string | null = null): void {
+function replaceSettings(next: CrosshairSettings, applyHeight = false, lookup: string | null = null, csgo = false): void {
     source = cloneSettings(next);
     hashLookup = lookup;
+    fromCsgo = csgo;
 
     if (applyHeight) {
         applyCodeHeight(source.screenHeight);
@@ -665,8 +669,17 @@ function updateRescaleInfo(): void {
         return;
     }
 
-    rescaleInfo.textContent =
-        source.screenHeight === gameHeight ? "" : "Original code saved at " + source.screenHeight + "p, scaled " + (gameHeight / source.screenHeight).toFixed(2) + "x for " + gameHeight + "p.";
+    const notes = [];
+
+    if (fromCsgo) {
+        notes.push("Converted from a CSGO code.");
+    }
+
+    if (source.screenHeight !== gameHeight) {
+        notes.push("Original code saved at " + source.screenHeight + "p, scaled " + (gameHeight / source.screenHeight).toFixed(2) + "x for " + gameHeight + "p.");
+    }
+
+    rescaleInfo.textContent = notes.join(" ");
 }
 
 function buildWeaponSettings(): void {
@@ -847,7 +860,7 @@ function openSharePopup(): void {
     entryWrap.appendChild(entry);
 
     const submit = () => {
-        const result = decodeShareCode(entry.value);
+        const result = decodeShareCode(entry.value, gameHeight);
 
         if (!result.ok) {
             invalid.classList.remove("hidden");
@@ -855,7 +868,7 @@ function openSharePopup(): void {
             return;
         }
 
-        replaceSettings(result.settings, true);
+        replaceSettings(result.settings, true, null, result.csgo);
         close();
     };
 
@@ -1047,10 +1060,10 @@ applyLayout();
 save();
 
 async function applyHash(text: string): Promise<void> {
-    const decoded = decodeShareCode(text);
+    const decoded = decodeShareCode(text, gameHeight);
 
     if (decoded.ok) {
-        replaceSettings(decoded.settings, true);
+        replaceSettings(decoded.settings, true, null, decoded.csgo);
     } else if (!(await search?.lookup(text))) {
         hashLookup = null;
         save();

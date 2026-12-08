@@ -1,0 +1,1627 @@
+[
+    {
+        "id": "weapon_knife",
+        "spread": [
+            0.0,
+            0.0
+        ],
+        "inaccuracyStand": [
+            0.0,
+            0.0
+        ],
+        "inaccuracyCrouch": [
+            0.0,
+            0.0
+        ],
+        "inaccuracyMove": [
+            0.0,
+            0.0
+        ],
+        "inaccuracyJump": [
+            0.0,
+            0.0
+        ],
+        "inaccuracyLand": [
+            0.0,
+            0.0
+        ],
+        "inaccuracyFire": [
+            0.0,
+            0.0
+        ],
+        "inaccuracyJumpInitial": 0.0,
+        "recoveryTimeStand": 1.0,
+        "recoveryTimeCrouch": 1.0,
+        "recoveryTimeStandFinal": -1.0,
+        "recoveryTimeCrouchFinal": -1.0,
+        "recoveryTransitionStartBullet": 0,
+        "recoveryTransitionEndBullet": 0,
+        "maxSpeed": [
+            250.0,
+            250.0
+        ],
+        "cycleTime": [
+            0.15,
+            0.3
+        ],
+        "fullAuto": false,
+        "type": "WEAPONTYPE_KNIFE",
+        "melee": true
+    },
+    {
+        "id": "weapon_m249",
+        "spread": [
+            0.002,
+            0.002
+        ],
+        "inaccuracyStand": [
+            0.0077,
+            0.0077
+        ],
+        "inaccuracyCrouch": [
+            0.00534,
+            0.00534
+        ],
+        "inaccuracyMove": [
+            0.15625,
+            0.15625
+        ],
+        "inaccuracyJump": [
+            0.27947,
+            0.27947
+        ],
+        "inaccuracyLand": [
+            0.000398,
+            0.000398
+        ],
+        "inaccuracyFire": [
+            0.00356,
+            0.00356
+        ],
+        "inaccuracyJumpInitial": 0.11827,
+        "recoveryTimeStand": 0.828931,
+        "recoveryTimeCrouch": 0.592093,
+        "recoveryTimeStandFinal": 0.828931,
+        "recoveryTimeCrouchFinal": 0.592093,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            195.0,
+            195.0
+        ],
+        "cycleTime": 0.08,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_MACHINEGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_negev",
+        "spread": [
+            0.002,
+            0.002
+        ],
+        "inaccuracyStand": [
+            0.01017,
+            0.01017
+        ],
+        "inaccuracyCrouch": [
+            0.00763,
+            0.00763
+        ],
+        "inaccuracyMove": [
+            0.15914,
+            0.15914
+        ],
+        "inaccuracyJump": [
+            0.29223,
+            0.29223
+        ],
+        "inaccuracyLand": [
+            0.000409,
+            0.000409
+        ],
+        "inaccuracyFire": [
+            0.03,
+            0.00337
+        ],
+        "inaccuracyJumpInitial": 0.11629,
+        "recoveryTimeStand": 0.3,
+        "recoveryTimeCrouch": 0.25,
+        "recoveryTimeStandFinal": 0.1,
+        "recoveryTimeCrouchFinal": 0.08,
+        "recoveryTransitionStartBullet": 9,
+        "recoveryTransitionEndBullet": 12,
+        "maxSpeed": [
+            150.0,
+            150.0
+        ],
+        "cycleTime": 0.075,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_MACHINEGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_cz75a",
+        "spread": [
+            0.003,
+            0.003
+        ],
+        "inaccuracyStand": [
+            0.01043,
+            0.01043
+        ],
+        "inaccuracyCrouch": [
+            0.0076,
+            0.0076
+        ],
+        "inaccuracyMove": [
+            0.01341,
+            0.01341
+        ],
+        "inaccuracyJump": [
+            0.09296,
+            0.09296
+        ],
+        "inaccuracyLand": [
+            0.00019,
+            0.00019
+        ],
+        "inaccuracyFire": [
+            0.035,
+            0.025
+        ],
+        "inaccuracyJumpInitial": 0.09662,
+        "recoveryTimeStand": 0.2425,
+        "recoveryTimeCrouch": 0.2275,
+        "recoveryTimeStandFinal": 0.345388,
+        "recoveryTimeCrouchFinal": 0.287823,
+        "recoveryTransitionStartBullet": 3,
+        "recoveryTransitionEndBullet": 10,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": 0.1,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_deagle",
+        "spread": [
+            0.002,
+            0.002
+        ],
+        "inaccuracyStand": [
+            0.0042,
+            0.0042
+        ],
+        "inaccuracyCrouch": [
+            0.00218,
+            0.00218
+        ],
+        "inaccuracyMove": [
+            0.0481,
+            0.0481
+        ],
+        "inaccuracyJump": [
+            0.04055,
+            0.37155
+        ],
+        "inaccuracyLand": [
+            4.3e-05,
+            0.00073
+        ],
+        "inaccuracyFire": [
+            0.07223,
+            0.07223
+        ],
+        "inaccuracyJumpInitial": 0.54882,
+        "recoveryTimeStand": 0.8112,
+        "recoveryTimeCrouch": 0.449927,
+        "recoveryTimeStandFinal": 0.8112,
+        "recoveryTimeCrouchFinal": 0.449927,
+        "recoveryTransitionStartBullet": 3,
+        "recoveryTransitionEndBullet": 10,
+        "maxSpeed": [
+            230.0,
+            230.0
+        ],
+        "cycleTime": 0.225,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_elite",
+        "spread": [
+            0.002,
+            0.002
+        ],
+        "inaccuracyStand": [
+            0.007,
+            0.01
+        ],
+        "inaccuracyCrouch": [
+            0.00525,
+            0.0075
+        ],
+        "inaccuracyMove": [
+            0.01785,
+            0.01785
+        ],
+        "inaccuracyJump": [
+            0.15842,
+            0.15842
+        ],
+        "inaccuracyLand": [
+            0.000255,
+            0.000255
+        ],
+        "inaccuracyFire": [
+            0.01116,
+            0.01196
+        ],
+        "inaccuracyJumpInitial": 0.09586,
+        "recoveryTimeStand": 0.524989,
+        "recoveryTimeCrouch": 0.437491,
+        "recoveryTimeStandFinal": 0.524989,
+        "recoveryTimeCrouchFinal": 0.437491,
+        "recoveryTransitionStartBullet": 3,
+        "recoveryTransitionEndBullet": 10,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": 0.12,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_fiveseven",
+        "spread": [
+            0.002,
+            0.002
+        ],
+        "inaccuracyStand": [
+            0.0091,
+            0.0091
+        ],
+        "inaccuracyCrouch": [
+            0.00683,
+            0.00683
+        ],
+        "inaccuracyMove": [
+            0.04,
+            0.01341
+        ],
+        "inaccuracyJump": [
+            0.0897,
+            0.0897
+        ],
+        "inaccuracyLand": [
+            0.00019,
+            0.00019
+        ],
+        "inaccuracyFire": [
+            0.025,
+            0.03245
+        ],
+        "inaccuracyJumpInitial": 0.09988,
+        "recoveryTimeStand": 0.2,
+        "recoveryTimeCrouch": 0.2,
+        "recoveryTimeStandFinal": 0.5,
+        "recoveryTimeCrouchFinal": 0.5,
+        "recoveryTransitionStartBullet": 0,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": [
+            0.15,
+            0.3
+        ],
+        "fullAuto": false,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_glock",
+        "spread": [
+            0.002,
+            0.015
+        ],
+        "inaccuracyStand": [
+            0.0056,
+            0.0056
+        ],
+        "inaccuracyCrouch": [
+            0.0042,
+            0.003
+        ],
+        "inaccuracyMove": [
+            0.01,
+            0.01295
+        ],
+        "inaccuracyJump": [
+            0.08787,
+            0.08787
+        ],
+        "inaccuracyLand": [
+            0.000185,
+            0.000185
+        ],
+        "inaccuracyFire": [
+            0.056,
+            0.045
+        ],
+        "inaccuracyJumpInitial": 0.09662,
+        "recoveryTimeStand": 0.2,
+        "recoveryTimeCrouch": 0.2,
+        "recoveryTimeStandFinal": 0.33,
+        "recoveryTimeCrouchFinal": 0.33,
+        "recoveryTransitionStartBullet": 0,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": [
+            0.15,
+            0.3
+        ],
+        "fullAuto": false,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_hkp2000",
+        "spread": [
+            0.002,
+            0.0015
+        ],
+        "inaccuracyStand": [
+            0.0049,
+            0.0049
+        ],
+        "inaccuracyCrouch": [
+            0.00368,
+            0.00368
+        ],
+        "inaccuracyMove": [
+            0.013,
+            0.01387
+        ],
+        "inaccuracyJump": [
+            0.09448,
+            0.09448
+        ],
+        "inaccuracyLand": [
+            0.000191,
+            0.000198
+        ],
+        "inaccuracyFire": [
+            0.05,
+            0.01315
+        ],
+        "inaccuracyJumpInitial": 0.0966,
+        "recoveryTimeStand": 0.349532,
+        "recoveryTimeCrouch": 0.291277,
+        "recoveryTimeStandFinal": 0.349532,
+        "recoveryTimeCrouchFinal": 0.291277,
+        "recoveryTransitionStartBullet": 3,
+        "recoveryTransitionEndBullet": 10,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": 0.17,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_p250",
+        "spread": [
+            0.002,
+            0.002
+        ],
+        "inaccuracyStand": [
+            0.0091,
+            0.0091
+        ],
+        "inaccuracyCrouch": [
+            0.00683,
+            0.00683
+        ],
+        "inaccuracyMove": [
+            0.02,
+            0.01341
+        ],
+        "inaccuracyJump": [
+            0.09296,
+            0.09296
+        ],
+        "inaccuracyLand": [
+            0.00019,
+            0.00019
+        ],
+        "inaccuracyFire": [
+            0.05245,
+            0.05245
+        ],
+        "inaccuracyJumpInitial": 0.09662,
+        "recoveryTimeStand": 0.345388,
+        "recoveryTimeCrouch": 0.287823,
+        "recoveryTimeStandFinal": 0.345388,
+        "recoveryTimeCrouchFinal": 0.287823,
+        "recoveryTransitionStartBullet": 3,
+        "recoveryTransitionEndBullet": 10,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": [
+            0.15,
+            0.3
+        ],
+        "fullAuto": false,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_revolver",
+        "spread": [
+            0.00052,
+            0.068
+        ],
+        "inaccuracyStand": [
+            0.002,
+            0.012
+        ],
+        "inaccuracyCrouch": [
+            0.001,
+            0.005
+        ],
+        "inaccuracyMove": [
+            0.0065,
+            0.036
+        ],
+        "inaccuracyJump": [
+            0.05323,
+            0.05323
+        ],
+        "inaccuracyLand": [
+            0.00013,
+            0.00015
+        ],
+        "inaccuracyFire": [
+            0.05,
+            0.055
+        ],
+        "inaccuracyJumpInitial": 0.01865,
+        "recoveryTimeStand": 0.9,
+        "recoveryTimeCrouch": 0.7,
+        "recoveryTimeStandFinal": 0.8112,
+        "recoveryTimeCrouchFinal": 0.449927,
+        "recoveryTransitionStartBullet": 3,
+        "recoveryTransitionEndBullet": 10,
+        "maxSpeed": [
+            180.0,
+            220.0
+        ],
+        "cycleTime": [
+            0.5,
+            0.4
+        ],
+        "fullAuto": true,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_tec9",
+        "spread": [
+            0.002,
+            0.0018
+        ],
+        "inaccuracyStand": [
+            0.0049,
+            0.00903
+        ],
+        "inaccuracyCrouch": [
+            0.00368,
+            0.00727
+        ],
+        "inaccuracyMove": [
+            0.00381,
+            0.00381
+        ],
+        "inaccuracyJump": [
+            0.07978,
+            0.07978
+        ],
+        "inaccuracyLand": [
+            0.000211,
+            0.000211
+        ],
+        "inaccuracyFire": [
+            0.045,
+            0.03688
+        ],
+        "inaccuracyJumpInitial": 0.07117,
+        "recoveryTimeStand": 0.391,
+        "recoveryTimeCrouch": 0.315,
+        "recoveryTimeStandFinal": 0.391,
+        "recoveryTimeCrouchFinal": 0.315,
+        "recoveryTransitionStartBullet": 3,
+        "recoveryTransitionEndBullet": 10,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": 0.12,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_usp_silencer",
+        "spread": [
+            0.0025,
+            0.0015
+        ],
+        "inaccuracyStand": [
+            0.0049,
+            0.0049
+        ],
+        "inaccuracyCrouch": [
+            0.00368,
+            0.00368
+        ],
+        "inaccuracyMove": [
+            0.01387,
+            0.01387
+        ],
+        "inaccuracyJump": [
+            0.09448,
+            0.09448
+        ],
+        "inaccuracyLand": [
+            0.000191,
+            0.000198
+        ],
+        "inaccuracyFire": [
+            0.071,
+            0.052
+        ],
+        "inaccuracyJumpInitial": 0.0966,
+        "recoveryTimeStand": 0.349532,
+        "recoveryTimeCrouch": 0.291277,
+        "recoveryTimeStandFinal": 0.349532,
+        "recoveryTimeCrouchFinal": 0.291277,
+        "recoveryTransitionStartBullet": 3,
+        "recoveryTransitionEndBullet": 10,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": 0.17,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_PISTOL",
+        "melee": false
+    },
+    {
+        "id": "weapon_ak47",
+        "spread": [
+            0.0006,
+            0.0006
+        ],
+        "inaccuracyStand": [
+            0.00641,
+            0.00641
+        ],
+        "inaccuracyCrouch": [
+            0.00481,
+            0.00481
+        ],
+        "inaccuracyMove": [
+            0.17506,
+            0.17506
+        ],
+        "inaccuracyJump": [
+            0.14076,
+            0.14076
+        ],
+        "inaccuracyLand": [
+            0.000242,
+            0.000242
+        ],
+        "inaccuracyFire": [
+            0.0078,
+            0.0078
+        ],
+        "inaccuracyJumpInitial": 0.10094,
+        "recoveryTimeStand": 0.368,
+        "recoveryTimeCrouch": 0.305257,
+        "recoveryTimeStandFinal": 0.506,
+        "recoveryTimeCrouchFinal": 0.419728,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            215.0,
+            215.0
+        ],
+        "cycleTime": 0.1,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_aug",
+        "spread": [
+            0.0005,
+            0.0003
+        ],
+        "inaccuracyStand": [
+            0.0049,
+            0.00368
+        ],
+        "inaccuracyCrouch": [
+            0.00368,
+            0.00311
+        ],
+        "inaccuracyMove": [
+            0.13545,
+            0.10545
+        ],
+        "inaccuracyJump": [
+            0.10599,
+            0.10599
+        ],
+        "inaccuracyLand": [
+            0.000208,
+            0.000208
+        ],
+        "inaccuracyFire": [
+            0.00729,
+            0.00729
+        ],
+        "inaccuracyJumpInitial": 0.10156,
+        "recoveryTimeStand": 0.429727,
+        "recoveryTimeCrouch": 0.30552,
+        "recoveryTimeStandFinal": 0.429727,
+        "recoveryTimeCrouchFinal": 0.30552,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            220.0,
+            150.0
+        ],
+        "cycleTime": 0.1,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_famas",
+        "spread": [
+            0.0006,
+            0.0006
+        ],
+        "inaccuracyStand": [
+            0.00759,
+            0.00369
+        ],
+        "inaccuracyCrouch": [
+            0.0055,
+            0.00325
+        ],
+        "inaccuracyMove": [
+            0.09934,
+            0.09934
+        ],
+        "inaccuracyJump": [
+            0.11039,
+            0.11039
+        ],
+        "inaccuracyLand": [
+            0.000205,
+            0.000205
+        ],
+        "inaccuracyFire": [
+            0.00605,
+            0.00335
+        ],
+        "inaccuracyJumpInitial": 0.09477,
+        "recoveryTimeStand": 0.25,
+        "recoveryTimeCrouch": 0.12,
+        "recoveryTimeStandFinal": 0.5,
+        "recoveryTimeCrouchFinal": 0.48,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            220.0,
+            220.0
+        ],
+        "cycleTime": 0.09,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_galilar",
+        "spread": [
+            0.0006,
+            0.0006
+        ],
+        "inaccuracyStand": [
+            0.00877,
+            0.00778
+        ],
+        "inaccuracyCrouch": [
+            0.00658,
+            0.00484
+        ],
+        "inaccuracyMove": [
+            0.12356,
+            0.10652
+        ],
+        "inaccuracyJump": [
+            0.14978,
+            0.14978
+        ],
+        "inaccuracyLand": [
+            0.000256,
+            0.000256
+        ],
+        "inaccuracyFire": [
+            0.007,
+            0.00585
+        ],
+        "inaccuracyJumpInitial": 0.10539,
+        "recoveryTimeStand": 0.3,
+        "recoveryTimeCrouch": 0.15,
+        "recoveryTimeStandFinal": 0.5,
+        "recoveryTimeCrouchFinal": 0.47,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            215.0,
+            215.0
+        ],
+        "cycleTime": 0.09,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_m4a1",
+        "spread": [
+            0.0006,
+            0.00045
+        ],
+        "inaccuracyStand": [
+            0.0049,
+            0.0049
+        ],
+        "inaccuracyCrouch": [
+            0.0041,
+            0.00368
+        ],
+        "inaccuracyMove": [
+            0.13788,
+            0.122
+        ],
+        "inaccuracyJump": [
+            0.09727,
+            0.09727
+        ],
+        "inaccuracyLand": [
+            0.000192,
+            0.000197
+        ],
+        "inaccuracyFire": [
+            0.007,
+            0.00634
+        ],
+        "inaccuracyJumpInitial": 0.09441,
+        "recoveryTimeStand": 0.338941,
+        "recoveryTimeCrouch": 0.2421,
+        "recoveryTimeStandFinal": 0.466044,
+        "recoveryTimeCrouchFinal": 0.332888,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            225.0,
+            225.0
+        ],
+        "cycleTime": 0.09,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_m4a1_silencer",
+        "spread": [
+            0.0006,
+            0.0005
+        ],
+        "inaccuracyStand": [
+            0.0049,
+            0.0049
+        ],
+        "inaccuracyCrouch": [
+            0.0041,
+            0.0041
+        ],
+        "inaccuracyMove": [
+            0.09288,
+            0.122
+        ],
+        "inaccuracyJump": [
+            0.0997,
+            0.0997
+        ],
+        "inaccuracyLand": [
+            0.000197,
+            0.000197
+        ],
+        "inaccuracyFire": [
+            0.012,
+            0.007
+        ],
+        "inaccuracyJumpInitial": 0.09677,
+        "recoveryTimeStand": 0.338941,
+        "recoveryTimeCrouch": 0.2421,
+        "recoveryTimeStandFinal": 0.466044,
+        "recoveryTimeCrouchFinal": 0.332888,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            225.0,
+            225.0
+        ],
+        "cycleTime": 0.1,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_sg556",
+        "spread": [
+            0.0006,
+            0.0003
+        ],
+        "inaccuracyStand": [
+            0.00581,
+            0.00381
+        ],
+        "inaccuracyCrouch": [
+            0.00381,
+            0.00305
+        ],
+        "inaccuracyMove": [
+            0.13601,
+            0.13601
+        ],
+        "inaccuracyJump": [
+            0.109,
+            0.109
+        ],
+        "inaccuracyLand": [
+            0.000188,
+            0.000188
+        ],
+        "inaccuracyFire": [
+            0.00795,
+            0.0092
+        ],
+        "inaccuracyJumpInitial": 0.07879,
+        "recoveryTimeStand": 0.452886,
+        "recoveryTimeCrouch": 0.379204,
+        "recoveryTimeStandFinal": 0.452886,
+        "recoveryTimeCrouchFinal": 0.379204,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            210.0,
+            150.0
+        ],
+        "cycleTime": 0.11,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_mag7",
+        "spread": [
+            0.04,
+            0.04
+        ],
+        "inaccuracyStand": [
+            0.007,
+            0.007
+        ],
+        "inaccuracyCrouch": [
+            0.00525,
+            0.00525
+        ],
+        "inaccuracyMove": [
+            0.01599,
+            0.01599
+        ],
+        "inaccuracyJump": [
+            0.05009,
+            0.05009
+        ],
+        "inaccuracyLand": [
+            0.000103,
+            0.000103
+        ],
+        "inaccuracyFire": [
+            0.01119,
+            0.01119
+        ],
+        "inaccuracyJumpInitial": 0.05264,
+        "recoveryTimeStand": 0.399729,
+        "recoveryTimeCrouch": 0.285521,
+        "recoveryTimeStandFinal": 0.399729,
+        "recoveryTimeCrouchFinal": 0.285521,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            225.0,
+            225.0
+        ],
+        "cycleTime": 0.85,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_SHOTGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_nova",
+        "spread": [
+            0.04,
+            0.04
+        ],
+        "inaccuracyStand": [
+            0.007,
+            0.007
+        ],
+        "inaccuracyCrouch": [
+            0.00525,
+            0.00525
+        ],
+        "inaccuracyMove": [
+            0.03675,
+            0.03675
+        ],
+        "inaccuracyJump": [
+            0.12631,
+            0.12631
+        ],
+        "inaccuracyLand": [
+            0.000236,
+            0.000236
+        ],
+        "inaccuracyFire": [
+            0.00972,
+            0.00972
+        ],
+        "inaccuracyJumpInitial": 0.1097,
+        "recoveryTimeStand": 0.460517,
+        "recoveryTimeCrouch": 0.328941,
+        "recoveryTimeStandFinal": 0.460517,
+        "recoveryTimeCrouchFinal": 0.328941,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            220.0,
+            220.0
+        ],
+        "cycleTime": 0.88,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_SHOTGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_sawedoff",
+        "spread": [
+            0.062,
+            0.062
+        ],
+        "inaccuracyStand": [
+            0.007,
+            0.007
+        ],
+        "inaccuracyCrouch": [
+            0.00525,
+            0.00525
+        ],
+        "inaccuracyMove": [
+            0.0168,
+            0.0168
+        ],
+        "inaccuracyJump": [
+            0.0577,
+            0.0577
+        ],
+        "inaccuracyLand": [
+            0.000108,
+            0.000108
+        ],
+        "inaccuracyFire": [
+            0.00972,
+            0.00972
+        ],
+        "inaccuracyJumpInitial": 0.05012,
+        "recoveryTimeStand": 0.460517,
+        "recoveryTimeCrouch": 0.328941,
+        "recoveryTimeStandFinal": 0.460517,
+        "recoveryTimeCrouchFinal": 0.328941,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            210.0,
+            210.0
+        ],
+        "cycleTime": 0.85,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_SHOTGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_xm1014",
+        "spread": [
+            0.038,
+            0.038
+        ],
+        "inaccuracyStand": [
+            0.007,
+            0.007
+        ],
+        "inaccuracyCrouch": [
+            0.00525,
+            0.00525
+        ],
+        "inaccuracyMove": [
+            0.03603,
+            0.03603
+        ],
+        "inaccuracyJump": [
+            0.13083,
+            0.13083
+        ],
+        "inaccuracyLand": [
+            0.000232,
+            0.000232
+        ],
+        "inaccuracyFire": [
+            0.00883,
+            0.00883
+        ],
+        "inaccuracyJumpInitial": 0.10038,
+        "recoveryTimeStand": 0.506569,
+        "recoveryTimeCrouch": 0.361835,
+        "recoveryTimeStandFinal": 0.506569,
+        "recoveryTimeCrouchFinal": 0.361835,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            215.0,
+            215.0
+        ],
+        "cycleTime": 0.35,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SHOTGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_awp",
+        "spread": [
+            0.0002,
+            0.0002
+        ],
+        "inaccuracyStand": [
+            0.0808,
+            0.002
+        ],
+        "inaccuracyCrouch": [
+            0.0606,
+            0.0015
+        ],
+        "inaccuracyMove": [
+            0.17648,
+            0.17648
+        ],
+        "inaccuracyJump": [
+            0.13383,
+            0.13383
+        ],
+        "inaccuracyLand": [
+            0.000307,
+            0.0001
+        ],
+        "inaccuracyFire": [
+            0.05385,
+            0.05385
+        ],
+        "inaccuracyJumpInitial": 0.17286,
+        "recoveryTimeStand": 0.34539,
+        "recoveryTimeCrouch": 0.24671,
+        "recoveryTimeStandFinal": 0.34539,
+        "recoveryTimeCrouchFinal": 0.24671,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            200.0,
+            100.0
+        ],
+        "cycleTime": 1.455,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_SNIPER_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_g3sg1",
+        "spread": [
+            0.0003,
+            0.0003
+        ],
+        "inaccuracyStand": [
+            0.0258,
+            0.002
+        ],
+        "inaccuracyCrouch": [
+            0.01935,
+            0.0015
+        ],
+        "inaccuracyMove": [
+            0.15048,
+            0.15048
+        ],
+        "inaccuracyJump": [
+            0.15377,
+            0.15377
+        ],
+        "inaccuracyLand": [
+            0.000262,
+            0.000262
+        ],
+        "inaccuracyFire": [
+            0.01861,
+            0.01861
+        ],
+        "inaccuracyJumpInitial": 0.10769,
+        "recoveryTimeStand": 0.544331,
+        "recoveryTimeCrouch": 0.388808,
+        "recoveryTimeStandFinal": 0.544331,
+        "recoveryTimeCrouchFinal": 0.388808,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            215.0,
+            120.0
+        ],
+        "cycleTime": 0.25,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SNIPER_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_scar20",
+        "spread": [
+            0.0003,
+            0.0003
+        ],
+        "inaccuracyStand": [
+            0.0258,
+            0.002
+        ],
+        "inaccuracyCrouch": [
+            0.01935,
+            0.0015
+        ],
+        "inaccuracyMove": [
+            0.15048,
+            0.15048
+        ],
+        "inaccuracyJump": [
+            0.15377,
+            0.15377
+        ],
+        "inaccuracyLand": [
+            0.000262,
+            0.000262
+        ],
+        "inaccuracyFire": [
+            0.01861,
+            0.01861
+        ],
+        "inaccuracyJumpInitial": 0.10769,
+        "recoveryTimeStand": 0.544331,
+        "recoveryTimeCrouch": 0.388808,
+        "recoveryTimeStandFinal": 0.544331,
+        "recoveryTimeCrouchFinal": 0.388808,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            215.0,
+            120.0
+        ],
+        "cycleTime": 0.25,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SNIPER_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_ssg08",
+        "spread": [
+            0.00028,
+            0.00023
+        ],
+        "inaccuracyStand": [
+            0.0317,
+            0.003
+        ],
+        "inaccuracyCrouch": [
+            0.02378,
+            0.0028
+        ],
+        "inaccuracyMove": [
+            0.12345,
+            0.12345
+        ],
+        "inaccuracyJump": [
+            0.00572,
+            0.00572
+        ],
+        "inaccuracyLand": [
+            0.000215,
+            0.000215
+        ],
+        "inaccuracyFire": [
+            0.02292,
+            0.02292
+        ],
+        "inaccuracyJumpInitial": 0.20872,
+        "recoveryTimeStand": 0.142096,
+        "recoveryTimeCrouch": 0.055783,
+        "recoveryTimeStandFinal": 0.142096,
+        "recoveryTimeCrouchFinal": 0.055783,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            230.0,
+            230.0
+        ],
+        "cycleTime": 1.25,
+        "fullAuto": false,
+        "type": "WEAPONTYPE_SNIPER_RIFLE",
+        "melee": false
+    },
+    {
+        "id": "weapon_bizon",
+        "spread": [
+            0.001,
+            0.001
+        ],
+        "inaccuracyStand": [
+            0.014,
+            0.014
+        ],
+        "inaccuracyCrouch": [
+            0.0105,
+            0.0105
+        ],
+        "inaccuracyMove": [
+            0.02757,
+            0.02757
+        ],
+        "inaccuracyJump": [
+            0.03347,
+            0.03347
+        ],
+        "inaccuracyLand": [
+            8e-05,
+            8e-05
+        ],
+        "inaccuracyFire": [
+            0.00288,
+            0.00288
+        ],
+        "inaccuracyJumpInitial": 0.0459,
+        "recoveryTimeStand": 0.331572,
+        "recoveryTimeCrouch": 0.236837,
+        "recoveryTimeStandFinal": 0.331572,
+        "recoveryTimeCrouchFinal": 0.236837,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": 0.08,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SUBMACHINEGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_mac10",
+        "spread": [
+            0.0006,
+            0.0006
+        ],
+        "inaccuracyStand": [
+            0.0133,
+            0.0133
+        ],
+        "inaccuracyCrouch": [
+            0.00998,
+            0.00998
+        ],
+        "inaccuracyMove": [
+            0.01399,
+            0.01399
+        ],
+        "inaccuracyJump": [
+            0.0333,
+            0.0333
+        ],
+        "inaccuracyLand": [
+            6.9e-05,
+            6.9e-05
+        ],
+        "inaccuracyFire": [
+            0.00476,
+            0.00476
+        ],
+        "inaccuracyJumpInitial": 0.03499,
+        "recoveryTimeStand": 0.399729,
+        "recoveryTimeCrouch": 0.285521,
+        "recoveryTimeStandFinal": 0.399729,
+        "recoveryTimeCrouchFinal": 0.285521,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": 0.075,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SUBMACHINEGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_mp5sd",
+        "spread": [
+            0.0006,
+            0.0006
+        ],
+        "inaccuracyStand": [
+            0.01,
+            0.01
+        ],
+        "inaccuracyCrouch": [
+            0.0085,
+            0.0085
+        ],
+        "inaccuracyMove": [
+            0.03,
+            0.01986
+        ],
+        "inaccuracyJump": [
+            0.0596,
+            0.0596
+        ],
+        "inaccuracyLand": [
+            0.000115,
+            0.000115
+        ],
+        "inaccuracyFire": [
+            0.00218,
+            0.00218
+        ],
+        "inaccuracyJumpInitial": 0.05541,
+        "recoveryTimeStand": 0.437491,
+        "recoveryTimeCrouch": 0.312494,
+        "recoveryTimeStandFinal": 0.437491,
+        "recoveryTimeCrouchFinal": 0.312494,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            235.0,
+            220.0
+        ],
+        "cycleTime": 0.08,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SUBMACHINEGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_mp7",
+        "spread": [
+            0.0006,
+            0.0006
+        ],
+        "inaccuracyStand": [
+            0.01,
+            0.01
+        ],
+        "inaccuracyCrouch": [
+            0.0085,
+            0.0085
+        ],
+        "inaccuracyMove": [
+            0.01986,
+            0.01986
+        ],
+        "inaccuracyJump": [
+            0.0596,
+            0.0596
+        ],
+        "inaccuracyLand": [
+            0.000115,
+            0.000115
+        ],
+        "inaccuracyFire": [
+            0.00218,
+            0.00218
+        ],
+        "inaccuracyJumpInitial": 0.05541,
+        "recoveryTimeStand": 0.437491,
+        "recoveryTimeCrouch": 0.312494,
+        "recoveryTimeStandFinal": 0.437491,
+        "recoveryTimeCrouchFinal": 0.312494,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            220.0,
+            220.0
+        ],
+        "cycleTime": 0.08,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SUBMACHINEGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_mp9",
+        "spread": [
+            0.0006,
+            0.0006
+        ],
+        "inaccuracyStand": [
+            0.009,
+            0.009
+        ],
+        "inaccuracyCrouch": [
+            0.008,
+            0.008
+        ],
+        "inaccuracyMove": [
+            0.02904,
+            0.02904
+        ],
+        "inaccuracyJump": [
+            0.05,
+            0.05
+        ],
+        "inaccuracyLand": [
+            5.6e-05,
+            5.6e-05
+        ],
+        "inaccuracyFire": [
+            0.0037,
+            0.0037
+        ],
+        "inaccuracyJumpInitial": 0.03728,
+        "recoveryTimeStand": 0.25789,
+        "recoveryTimeCrouch": 0.184207,
+        "recoveryTimeStandFinal": 0.25789,
+        "recoveryTimeCrouchFinal": 0.184207,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            240.0,
+            240.0
+        ],
+        "cycleTime": 0.07,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SUBMACHINEGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_p90",
+        "spread": [
+            0.001,
+            0.001
+        ],
+        "inaccuracyStand": [
+            0.01365,
+            0.01365
+        ],
+        "inaccuracyCrouch": [
+            0.01024,
+            0.01024
+        ],
+        "inaccuracyMove": [
+            0.031,
+            0.031
+        ],
+        "inaccuracyJump": [
+            0.09008,
+            0.09008
+        ],
+        "inaccuracyLand": [
+            8.2e-05,
+            8.2e-05
+        ],
+        "inaccuracyFire": [
+            0.00285,
+            0.00285
+        ],
+        "inaccuracyJumpInitial": 0.1046,
+        "recoveryTimeStand": 0.372098,
+        "recoveryTimeCrouch": 0.265784,
+        "recoveryTimeStandFinal": 0.372098,
+        "recoveryTimeCrouchFinal": 0.265784,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            230.0,
+            230.0
+        ],
+        "cycleTime": 0.07,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SUBMACHINEGUN",
+        "melee": false
+    },
+    {
+        "id": "weapon_ump45",
+        "spread": [
+            0.001,
+            0.001
+        ],
+        "inaccuracyStand": [
+            0.01343,
+            0.01343
+        ],
+        "inaccuracyCrouch": [
+            0.01007,
+            0.01007
+        ],
+        "inaccuracyMove": [
+            0.02876,
+            0.02876
+        ],
+        "inaccuracyJump": [
+            0.03725,
+            0.03725
+        ],
+        "inaccuracyLand": [
+            8.5e-05,
+            8.5e-05
+        ],
+        "inaccuracyFire": [
+            0.00342,
+            0.00342
+        ],
+        "inaccuracyJumpInitial": 0.04721,
+        "recoveryTimeStand": 0.349993,
+        "recoveryTimeCrouch": 0.249995,
+        "recoveryTimeStandFinal": 0.349993,
+        "recoveryTimeCrouchFinal": 0.249995,
+        "recoveryTransitionStartBullet": 2,
+        "recoveryTransitionEndBullet": 5,
+        "maxSpeed": [
+            230.0,
+            230.0
+        ],
+        "cycleTime": 0.09,
+        "fullAuto": true,
+        "type": "WEAPONTYPE_SUBMACHINEGUN",
+        "melee": false
+    }
+]

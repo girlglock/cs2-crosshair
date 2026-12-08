@@ -1,0 +1,297 @@
+import { type CrosshairSettings } from "./settings.ts";
+import { decodeShareCode } from "./sharecode.ts";
+import { element, sectionTitle } from "./ui.ts";
+
+type Player = [name: string, steamId: string, type: string];
+
+interface Lookup {
+    kind: "id" | "vanity-url";
+    value: string;
+    title: string;
+    detail: string;
+}
+
+const STEAM_ID64 = /^7656119\d{10}$/;
+const HANDLE = /^[A-Za-z0-9_.-]{2,64}$/;
+const MAX_RESULTS = 8;
+
+const LOCAL = import.meta.env.DEV || ["localhost", "127.0.0.1"].includes(location.hostname);
+const LEETIFY_BASE: string = import.meta.env.VITE_LEETIFY_PROXY || (LOCAL ? "/leetify" : "https://cs2-crosshair-leetify.cs2xhair.workers.dev");
+
+let players: Player[] = [];
+let playersLoading: Promise<void> | null = null;
+
+function loadPlayers(url: string): Promise<void> {
+    playersLoading ??= fetch(url)
+        .then((response) => response.json())
+        .then((list: Player[]) => {
+            players = list;
+        })
+        .catch(() => {
+            players = [];
+        });
+
+    return playersLoading;
+}
+
+function relevance(name: string, query: string): number {
+    if (name === query) {
+        return 1000;
+    }
+
+    if (name.startsWith(query)) {
+        return 500;
+    }
+
+    return 100 / (name.indexOf(query) + 1);
+}
+
+function matchPlayers(query: string): Lookup[] {
+    const lowered = query.trim().toLowerCase();
+
+    if (!lowered) {
+        return [];
+    }
+
+    const seen = new Set<string>();
+
+    return players
+        .filter(([name]) => name.toLowerCase().includes(lowered))
+        .map((player) => ({ player, score: relevance(player[0].toLowerCase(), lowered) }))
+        .sort((a, b) => b.score - a.score)
+        .filter(({ player: [, steamId] }) => {
+            if (seen.has(steamId)) {
+                return false;
+            }
+
+            seen.add(steamId);
+
+            return true;
+        })
+
+        .slice(0, MAX_RESULTS)
+        .map(({ player: [name, steamId, type] }) => ({ kind: "id", value: steamId, title: name, detail: type + " - " + steamId }));
+}
+
+function parseLookup(text: string): Lookup | null {
+    const trimmed = text.trim();
+
+    if (STEAM_ID64.test(trimmed)) {
+        return { kind: "id", value: trimmed, title: trimmed, detail: "SteamID64 on Leetify" };
+    }
+
+    const profileLink = /(?:steamcommunity\.com\/profiles|leetify\.com\/app\/profile)\/(7656119\d{10})/i.exec(trimmed);
+
+    if (profileLink) {
+        return { kind: "id", value: profileLink[1], title: profileLink[1], detail: "SteamID64 on Leetify" };
+    }
+
+    const handleLink = /leetify\.com\/@([A-Za-z0-9_.-]+)/i.exec(trimmed);
+    const handle = handleLink?.[1] ?? (HANDLE.test(trimmed) ? trimmed : null);
+
+    if (handle) {
+        return { kind: "vanity-url", value: handle, title: "@" + handle, detail: "Leetify handle" };
+    }
+
+    return null;
+}
+
+function lookupHash(lookup: Lookup): string {
+    return lookup.kind === "id" ? lookup.value : "@" + lookup.value;
+}
+
+function parseHashLookup(text: string): Lookup | null {
+    const trimmed = text.trim();
+    const handle = /^@([A-Za-z0-9_.-]{1,64})$/.exec(trimmed);
+
+    if (handle) {
+        return { kind: "vanity-url", value: handle[1], title: "@" + handle[1], detail: "Leetify handle" };
+    }
+
+    const lowered = trimmed.toLowerCase();
+    const player = players.find(([name]) => name.toLowerCase() === lowered);
+
+    if (player) {
+        return { kind: "id", value: player[1], title: player[0], detail: player[2] };
+    }
+
+    return parseLookup(trimmed);
+}
+
+async function fetchCrosshair(lookup: Lookup): Promise<{ code: string; name: string }> {
+    if (!LEETIFY_BASE) {
+        throw new Error("no cors proxy");
+    }
+
+    const url = `${LEETIFY_BASE}/api/profile/${lookup.kind}/${encodeURIComponent(lookup.value)}/crosshair`;
+    const response = await fetch(url);
+
+    if (response.status === 404) {
+        throw new Error("leetify profile for " + lookup.title + " not found");
+    }
+
+    if (!response.ok) {
+        throw new Error("leetify timeout");
+    }
+
+    const data = await response.json();
+    const code: string | undefined = data?.current?.shareCode;
+
+    if (!code) {
+        throw new Error("no crosshair on Leetify for " + lookup.title);
+    }
+
+    return { code, name: data.username || lookup.title };
+}
+
+export interface Search {
+    lookup(text: string): Promise<boolean>;
+}
+
+export function buildSearch(container: HTMLElement, playersUrl: string, iconUrl: string, onLoad: (settings: CrosshairSettings, name: string, hash: string) => void): Search {
+    const wrap = element("div", "player-search");
+    const entryRow = element("div", "player-search__entry");
+    const icon = element("img", "player-search__icon");
+    const entry = element("input", "setting-search-textentry");
+    const results = element("div", "player-search__results hidden");
+    const status = element("div", "player-search__status");
+
+    let lookups: Lookup[] = [];
+    let selected = -1;
+    let busy = false;
+
+    icon.src = iconUrl;
+    icon.alt = "";
+    entry.type = "search";
+    entry.spellcheck = false;
+    entry.autocomplete = "off";
+    entry.placeholder = "Search a pro, SteamID64, Steam profile link or Leetify handle";
+
+    entryRow.append(icon, entry);
+    wrap.append(entryRow, results, status);
+    container.append(sectionTitle("Player Search", "Leetify"), wrap);
+
+    const setStatus = (text: string, error = false) => {
+        status.textContent = text;
+        status.classList.toggle("player-search__status--error", error);
+    };
+
+    const close = () => {
+        results.classList.add("hidden");
+        selected = -1;
+    };
+
+    const highlight = () => {
+        [...results.children].forEach((row, i) => row.classList.toggle("selected", i === selected));
+    };
+
+    const run = async (lookup: Lookup, hash = lookupHash(lookup)) => {
+        if (busy) {
+            return;
+        }
+
+        busy = true;
+        close();
+        entry.value = lookup.title;
+        setStatus("Looking up " + lookup.title + "...");
+
+        try {
+            const { code, name } = await fetchCrosshair(lookup);
+            const decoded = decodeShareCode(code);
+
+            if (!decoded.ok) {
+                throw new Error(name + " still has the old pre fancy crosshair update code");
+            }
+
+            onLoad(decoded.settings, name, hash);
+            setStatus("Loaded " + name + "'s crosshair");
+        } catch (error) {
+            setStatus(error instanceof Error ? error.message : String(error), true);
+        } finally {
+            busy = false;
+        }
+    };
+
+    const update = () => {
+        const text = entry.value;
+        const direct = parseLookup(text);
+
+        lookups = matchPlayers(text);
+
+        if (direct && !lookups.some((lookup) => lookup.title.toLowerCase() === text.trim().toLowerCase())) {
+            lookups.push(direct);
+        }
+
+        results.replaceChildren(
+            ...lookups.map((lookup, i) => {
+                const row = element("button", "setting-search-result");
+
+                row.type = "button";
+                row.append(element("span", "setting-search-result__title", lookup.title), element("span", "setting-search-result__detail", lookup.detail));
+                row.addEventListener("pointerenter", () => {
+                    selected = i;
+                    highlight();
+                });
+
+                row.addEventListener("click", () => run(lookup));
+
+                return row;
+            }),
+        );
+
+        selected = lookups.length > 0 ? 0 : -1;
+        highlight();
+        results.classList.toggle("hidden", lookups.length === 0);
+    };
+
+    entry.addEventListener("focus", () => {
+        loadPlayers(playersUrl).then(() => {
+            if (document.activeElement === entry) {
+                update();
+            }
+        });
+    });
+
+    entry.addEventListener("input", update);
+
+    entry.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            selected = Math.min(lookups.length - 1, Math.max(0, selected + (event.key === "ArrowDown" ? 1 : -1)));
+            highlight();
+        } else if (event.key === "Enter") {
+            event.preventDefault();
+
+            const lookup = lookups[selected] ?? parseLookup(entry.value);
+
+            if (lookup) {
+                run(lookup);
+            }
+        } else if (event.key === "Escape") {
+            close();
+            entry.blur();
+        }
+    });
+
+    document.addEventListener("pointerdown", (event) => {
+        if (!wrap.contains(event.target as Node)) {
+            close();
+        }
+    });
+
+    return {
+        lookup: async (text) => {
+            await loadPlayers(playersUrl);
+
+            const lookup = parseHashLookup(text);
+
+            if (!lookup) {
+                return false;
+            }
+
+            await run(lookup, text.trim());
+
+            return true;
+        },
+    };
+}

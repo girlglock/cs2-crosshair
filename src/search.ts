@@ -167,7 +167,84 @@ async function resolveSteamVanity(name: string): Promise<string | null> {
     return profileUrl.toLowerCase().includes("/id/" + name.toLowerCase() + "/") ? meta.steam64id : null;
 }
 
-async function fetchCrosshair(lookup: Lookup): Promise<{ code: string; name: string }> {
+interface Stats {
+    winRate?: number;
+    wins?: number;
+    losses?: number;
+    leetifyRating?: number;
+    headshotPercentage?: number;
+    kdRatio?: number;
+    adr?: number;
+    sprayAccuracy?: number;
+    crosshairPlacement?: number;
+}
+
+interface HistoryEntry {
+    code: string;
+    lastUsedAt: string | null;
+    stats: Stats | null;
+}
+
+const percent = (value: number) => Math.round(value * 100) + "%";
+
+const STAT_ROWS: [icon: string, label: string, format: (stats: Stats) => string | null][] = [
+    ["winner_ribbon", "Matches", (stats) => (stats.wins ?? stats.losses) === undefined ? null : (stats.wins ?? 0) + (stats.losses ?? 0) + ""],
+    ["trophy", "Win Rate", (stats) => stats.winRate === undefined ? null : percent(stats.winRate)],
+    ["kill", "K/D", (stats) => stats.kdRatio?.toFixed(2) ?? null],
+    ["health", "ADR", (stats) => stats.adr === undefined ? null : Math.round(stats.adr) + ""],
+    ["elimination_headshot", "Headshot %", (stats) => stats.headshotPercentage === undefined ? null : percent(stats.headshotPercentage)],
+    ["bullet", "Spray Accuracy", (stats) => stats.sprayAccuracy === undefined ? null : percent(stats.sprayAccuracy)],
+    ["crosshair", "Crosshair Placement", (stats) => stats.crosshairPlacement === undefined ? null : stats.crosshairPlacement.toFixed(1) + "\u00b0"],
+    ["stats", "Leetify Rating", (stats) => stats.leetifyRating === undefined ? null : (stats.leetifyRating >= 0 ? "+" : "") + (stats.leetifyRating * 100).toFixed(2)],
+];
+
+const DAY = 24 * 60 * 60 * 1000;
+
+function timeAgo(date: string | null): string {
+    const days = date ? Math.floor((Date.now() - Date.parse(date)) / DAY) : NaN;
+
+    if (!Number.isFinite(days)) {
+        return "Unknown";
+    }
+
+    const plural = (count: number, unit: string) => count + " " + unit + (count === 1 ? "" : "s") + " ago";
+
+    if (days < 1) {
+        return "Today";
+    }
+
+    if (days < 14) {
+        return plural(days, "day");
+    }
+
+    if (days < 60) {
+        return plural(Math.floor(days / 7), "week");
+    }
+
+    if (days < 365) {
+        return plural(Math.floor(days / 30), "month");
+    }
+
+    return plural(Math.floor(days / 365), "year");
+}
+
+function readEntry(entry: unknown): HistoryEntry | null {
+    const code = (entry as { shareCode?: unknown })?.shareCode;
+    const lastUsedAt = (entry as { lastUsedAt?: unknown })?.lastUsedAt;
+    const stats = (entry as { stats?: unknown })?.stats;
+
+    if (typeof code !== "string" || !code) {
+        return null;
+    }
+
+    return {
+        code,
+        lastUsedAt: typeof lastUsedAt === "string" ? lastUsedAt : null,
+        stats: stats && typeof stats === "object" ? (stats as Stats) : null,
+    };
+}
+
+async function fetchCrosshair(lookup: Lookup): Promise<{ name: string; steamId: string | null; history: HistoryEntry[] }> {
     if (!LEETIFY_BASE) {
         throw new Error("no cors proxy");
     }
@@ -198,13 +275,19 @@ async function fetchCrosshair(lookup: Lookup): Promise<{ code: string; name: str
     }
 
     const data = await response.json();
-    const code: string | undefined = data?.current?.shareCode;
+    const current = readEntry(data?.current);
 
-    if (!code) {
+    if (!current) {
         throw new Error("no crosshair on Leetify for " + lookup.title);
     }
 
-    return { code, name: data.username || lookup.title };
+    const previous = (Array.isArray(data?.previous) ? data.previous : [])
+        .map(readEntry)
+        .filter((entry: HistoryEntry | null): entry is HistoryEntry => entry !== null);
+
+    const steamId = typeof data.steam64Id === "string" && STEAM_ID64.test(data.steam64Id) ? data.steam64Id : null;
+
+    return { name: data.username || lookup.title, steamId, history: [current, ...previous] };
 }
 
 export interface Search {
@@ -216,6 +299,7 @@ export function buildSearch(
     playersUrl: string,
     iconUrl: string,
     csgoHeight: () => number,
+    thumbnail: (settings: CrosshairSettings) => HTMLCanvasElement | null,
     onLoad: (settings: CrosshairSettings, name: string, hash: string | null, csgo: boolean) => void,
 ): Search {
     const wrap = element("div", "player-search");
@@ -224,6 +308,8 @@ export function buildSearch(
     const entry = element("input", "setting-search-textentry");
     const results = element("div", "player-search__results hidden");
     const status = element("div", "player-search__status");
+    const historyBar = element("div", "crosshair-history hidden");
+    const preview = element("div", "crosshair-history__preview hidden");
 
     let lookups: Lookup[] = [];
     let selected = -1;
@@ -237,12 +323,40 @@ export function buildSearch(
     entry.placeholder = "Search a pro, SteamID64, Steam profile link, Leetify handle or code";
 
     entryRow.append(icon, entry);
-    wrap.append(entryRow, results, status);
-    container.append(sectionTitle("Player Search", "Leetify"), wrap);
+    wrap.append(entryRow, results, historyBar, status);
+    document.body.appendChild(preview);
+    const attribution = element("a", "leetify-attribution");
+    const badge = element("img");
 
-    const setStatus = (text: string, error = false) => {
-        status.textContent = text;
+    badge.src = iconUrl.replace(/[^/]*$/, "leetify-badge.png");
+    badge.alt = "Data Provided by Leetify";
+    badge.width = 270;
+    badge.height = 115;
+    attribution.appendChild(badge);
+    attribution.href = "https://leetify.com/";
+    attribution.target = "_blank";
+    attribution.rel = "noopener noreferrer";
+    document.body.appendChild(attribution);
+    container.append(sectionTitle("Player Search"), wrap);
+
+    const setStatus = (text: string, error = false, profile: { name: string; steamId: string | null } | null = null) => {
+        const at = profile?.steamId ? text.indexOf(profile.name) : -1;
+
         status.classList.toggle("player-search__status--error", error);
+
+        if (!profile?.steamId || at < 0) {
+            status.textContent = text;
+
+            return;
+        }
+
+        const link = element("a", "player-search__link", profile.name);
+
+        link.href = "https://leetify.com/app/profile/" + profile.steamId;
+        link.title = "View on Leetify";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        status.replaceChildren(text.slice(0, at), link, text.slice(at + profile.name.length));
     };
 
     const close = () => {
@@ -253,6 +367,104 @@ export function buildSearch(
     const highlight = () => {
         [...results.children].forEach((row, i) => row.classList.toggle("selected", i === selected));
     };
+
+    const hidePreview = () => preview.classList.add("hidden");
+
+    const statIcon = (name: string) => iconUrl.replace(/[^/]*$/, "stats/" + name + ".svg");
+
+    const buildCard = (image: HTMLCanvasElement | null, stats: Stats | null) => {
+        const card = element("div", "crosshair-card");
+        const imageBox = element("div", "crosshair-card__image");
+
+        if (image) {
+            image.style.width = image.width / devicePixelRatio + "px";
+            image.style.height = image.height / devicePixelRatio + "px";
+            imageBox.appendChild(image);
+        }
+
+        card.appendChild(imageBox);
+
+        const rows = stats ? STAT_ROWS.map(([icon, label, format]) => [icon, label, format(stats)] as const).filter(([, , value]) => value !== null) : [];
+
+        if (rows.length === 0) {
+            card.appendChild(element("div", "crosshair-card__empty", "No stats with this crosshair"));
+
+            return card;
+        }
+
+        const grid = element("div", "crosshair-card__stats");
+
+        for (const [icon, label, value] of rows) {
+            const cell = element("div", "crosshair-card__stat");
+            const glyph = element("span", "crosshair-card__icon");
+
+            glyph.style.setProperty("--icon", "url(\"" + statIcon(icon) + "\")");
+            cell.append(glyph, element("span", "crosshair-card__value", value!), element("span", "crosshair-card__label", label));
+            grid.appendChild(cell);
+        }
+
+        card.appendChild(grid);
+
+        return card;
+    };
+
+    const showPreview = (tab: HTMLElement, card: HTMLElement) => {
+        preview.replaceChildren(card);
+        preview.classList.remove("hidden");
+
+        const tabRect = tab.getBoundingClientRect();
+        const previewRect = preview.getBoundingClientRect();
+        const left = Math.min(window.innerWidth - previewRect.width - 4, Math.max(4, tabRect.left + (tabRect.width - previewRect.width) / 2));
+
+        preview.style.left = left + "px";
+        preview.style.top = tabRect.bottom + 6 + "px";
+    };
+
+    const clearHistory = () => {
+        hidePreview();
+        historyBar.replaceChildren();
+        historyBar.classList.add("hidden");
+    };
+
+    const showHistory = (history: HistoryEntry[], name: string, hash: string, steamId: string | null) => {
+        const tabs: HTMLElement[] = [];
+
+        const entries = history.flatMap((item, i) => {
+            const decoded = decodeShareCode(item.code, csgoHeight());
+
+            return decoded.ok ? [{ ...decoded, current: i === 0, label: i === 0 ? "Current" : timeAgo(item.lastUsedAt), card: buildCard(thumbnail(decoded.settings), item.stats) }] : [];
+        });
+
+        for (const item of entries) {
+            const tab = element("button", "crosshair-history__tab");
+
+            tab.type = "button";
+            tab.appendChild(element("span", "", item.label));
+            tab.classList.toggle("selected", item.current);
+            tab.addEventListener("pointerenter", () => showPreview(tab, item.card));
+            tab.addEventListener("pointerleave", hidePreview);
+
+            tab.addEventListener("click", () => {
+                tabs.forEach((other) => other.classList.toggle("selected", other === tab));
+                onLoad(item.settings, name, item.current ? hash : null, item.csgo);
+                setStatus("Loaded " + name + "'s " + (item.current ? "current" : item.label) + " crosshair" + (item.csgo ? ", converted from a CSGO code" : ""), false, { name, steamId });
+            });
+
+            tabs.push(tab);
+        }
+
+        historyBar.replaceChildren(...tabs);
+        historyBar.classList.toggle("hidden", tabs.length < 2);
+    };
+
+    historyBar.addEventListener("wheel", (event) => {
+        if (event.deltaY !== 0 && historyBar.scrollWidth > historyBar.clientWidth) {
+            event.preventDefault();
+            historyBar.scrollLeft += event.deltaY;
+        }
+    }, { passive: false });
+
+    historyBar.addEventListener("scroll", hidePreview);
 
     const loadCode = (lookup: Lookup) => {
         const decoded = decodeShareCode(lookup.value, csgoHeight());
@@ -265,6 +477,7 @@ export function buildSearch(
             return;
         }
 
+        clearHistory();
         onLoad(decoded.settings, "", null, decoded.csgo);
         setStatus("Loaded crosshair code" + (decoded.csgo ? ", converted from a CSGO code" : ""));
     };
@@ -282,19 +495,21 @@ export function buildSearch(
 
         busy = true;
         close();
+        clearHistory();
         entry.value = lookup.title;
         setStatus("Looking up " + lookup.title + "...");
 
         try {
-            const { code, name } = await fetchCrosshair(lookup);
-            const decoded = decodeShareCode(code, csgoHeight());
+            const { name, steamId, history } = await fetchCrosshair(lookup);
+            const decoded = decodeShareCode(history[0].code, csgoHeight());
 
             if (!decoded.ok) {
                 throw new Error(name + " still has the old pre fancy crosshair update code");
             }
 
             onLoad(decoded.settings, name, hash, decoded.csgo);
-            setStatus("Loaded " + name + "'s crosshair" + (decoded.csgo ? ", converted from a CSGO code" : ""));
+            showHistory(history, name, hash, steamId);
+            setStatus("Loaded " + name + "'s crosshair" + (decoded.csgo ? ", converted from a CSGO code" : ""), false, { name, steamId });
         } catch (error) {
             setStatus(error instanceof Error ? error.message : String(error), true);
         } finally {

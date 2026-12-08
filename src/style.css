@@ -972,6 +972,140 @@ body {
     overflow-wrap: anywhere;
 }
 
+.leetify-attribution {
+    position: fixed;
+    left: 12px;
+    bottom: 12px;
+    line-height: 0;
+    z-index: 5;
+}
+
+.leetify-attribution > img {
+    width: auto;
+    height: 32px;
+}
+
+.player-search__link {
+    font-weight: 700;
+    color: #f84982;
+    text-decoration: underline;
+}
+
 .player-search__status--error {
     color: #ff6b6b;
+}
+
+.crosshair-history {
+    display: flex;
+    gap: 4px;
+    margin-top: 10px;
+    padding-bottom: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.crosshair-history__tab {
+    flex: 0 0 auto;
+    border-radius: var(--btn-radius);
+    border: 1px solid rgba(255, 255, 255, 0);
+    transition: background-color 0.15s;
+}
+
+.crosshair-history__tab > span {
+    display: block;
+    padding: 4px 8px;
+    font-family: var(--font-stratum);
+    font-size: 16px;
+    font-weight: 500;
+    color: white;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.crosshair-history__tab:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.crosshair-history__tab.selected {
+    background-color: #82d7ff1a;
+}
+
+.crosshair-history__tab.selected > span {
+    color: var(--selected-nav);
+}
+
+.crosshair-history__preview {
+    position: fixed;
+    padding: 10px;
+    background-color: var(--context-menu-bg);
+    border-radius: var(--btn-radius);
+    box-shadow: var(--shadow);
+    pointer-events: none;
+    z-index: 30;
+}
+
+.crosshair-card {
+    min-width: 280px;
+}
+
+.crosshair-card__image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    padding: 12px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border-radius: var(--btn-radius);
+}
+
+.crosshair-card__image > canvas {
+    display: block;
+    flex: 0 0 auto;
+    image-rendering: pixelated;
+}
+
+.crosshair-card__stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 12px;
+    margin-top: 10px;
+}
+
+.crosshair-card__stat {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 8px;
+    align-items: center;
+}
+
+.crosshair-card__icon {
+    grid-row: span 2;
+    width: 22px;
+    height: 22px;
+    background-color: var(--base-text);
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.crosshair-card__value {
+    font-family: var(--font-stratum);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: white;
+}
+
+.crosshair-card__label {
+    font-size: 12px;
+    line-height: 1.2;
+    color: rgba(222, 222, 222, 0.6);
+    text-transform: uppercase;
+}
+
+.crosshair-card__empty {
+    margin-top: 10px;
+    font-size: 14px;
+    color: rgba(222, 222, 222, 0.6);
 }

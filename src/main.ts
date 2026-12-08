@@ -464,7 +464,7 @@ let playerName = "";
 function buildStyleSettings(): void {
     const container = $("style-settings");
 
-    search = buildSearch(container, ASSET_BASE + "players.json", ASSET_BASE + "ui/search.svg", () => gameHeight, (next, name, hash, csgo) => {
+    search = buildSearch(container, ASSET_BASE + "players.json", ASSET_BASE + "ui/search.svg", () => gameHeight, (next) => crosshairImage(false, rescaleToScreen(next, gameHeight)), (next, name, hash, csgo) => {
         playerName = name;
         replaceSettings(next, true, hash, csgo);
     });
@@ -622,7 +622,7 @@ function buildPreviewSettings(): void {
     const container = $("preview-settings");
     const customControl = heightEntryRow();
 
-    container.appendChild(sectionTitle("Preview", "WEB ONLY"));
+    container.appendChild(sectionTitle("Preview"));
 
     const heightControl = dropdownRow("Screen Height", heightOptions(), () => (customHeight ? CUSTOM : gameHeight), (value) => {
         customHeight = value === CUSTOM;
@@ -692,7 +692,7 @@ function buildWeaponSettings(): void {
         container.append(control.element, separator());
     };
 
-    container.appendChild(sectionTitle("Weapon", "WEB ONLY"));
+    container.appendChild(sectionTitle("Weapon"));
 
     add(
         dropdownRow(
@@ -724,11 +724,6 @@ function buildWeaponSettings(): void {
             set: (value) => (moveSpeed = Math.min(value, weaponSim.weapon.maxSpeed[0])),
         }),
     );
-
-    const hintRow = element("div", "row");
-
-    hintRow.appendChild(element("div", "row__info", "Hold the mouse on the preview or Space to shoot."));
-    container.appendChild(hintRow);
 }
 
 $("bkg-prev").addEventListener("click", () => cycleMap(-1));
@@ -808,13 +803,13 @@ $("copy").addEventListener("click", () => {
     copyTimer = window.setTimeout(() => (copyLabel.textContent = "Copy"), 1200);
 });
 
-function crosshairImage(native: boolean): HTMLCanvasElement | null {
+function crosshairImage(native: boolean, target = settings): HTMLCanvasElement | null {
     if (!lastFrame) {
         return null;
     }
 
     const frame: FrameState = { ...lastFrame, centerX: undefined, centerY: undefined };
-    const prims = buildCrosshair(settings, frame);
+    const prims = buildCrosshair(target, frame);
     const bounds = unionBounds(prims, surface.width, surface.height);
 
     if (!bounds) {

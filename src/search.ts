@@ -5,7 +5,7 @@ import { element, sectionTitle } from "./ui.ts";
 type Player = [name: string, steamId: string, type: string];
 
 interface Lookup {
-    kind: "id" | "vanity-url" | "steam-vanity";
+    kind: "id" | "vanity-url" | "steam-vanity" | "code";
     value: string;
     title: string;
     detail: string;
@@ -144,17 +144,39 @@ function parseHashLookup(text: string): Lookup | null {
     return parseLookups(trimmed)[0] ?? null;
 }
 
+//steam vanity to sid64
+async function resolveSteamVanity(name: string): Promise<string | null> {
+    let data;
+
+    try {
+        const response = await fetch(`https://playerdb.co/api/player/steam/${encodeURIComponent(name)}`);
+
+        data = await response.json();
+    } catch {
+        throw new Error("steam timeout");
+    }
+
+    const meta = data?.data?.player?.meta;
+
+    if (data?.code !== "player.found" || !STEAM_ID64.test(meta?.steam64id ?? "")) {
+        return null;
+    }
+
+    const profileUrl: string = meta.profileurl ?? "";
+
+    return profileUrl.toLowerCase().includes("/id/" + name.toLowerCase() + "/") ? meta.steam64id : null;
+}
+
 async function fetchCrosshair(lookup: Lookup): Promise<{ code: string; name: string }> {
     if (!LEETIFY_BASE) {
         throw new Error("no cors proxy");
     }
 
     if (lookup.kind === "steam-vanity") {
-        const resolved = await fetch(`${LEETIFY_BASE}/steam/id/${encodeURIComponent(lookup.value)}`);
-        const steamId = resolved.ok ? /7656119\d{10}/.exec(await resolved.text())?.[0] : undefined;
+        const steamId = await resolveSteamVanity(lookup.value);
 
         if (!steamId) {
-            throw new Error(resolved.ok || resolved.status === 404 ? "steam profile " + lookup.value + " not found" : "steam timeout");
+            throw new Error("steam profile " + lookup.value + " not found");
         }
 
         lookup = { ...lookup, kind: "id", value: steamId };
@@ -162,6 +184,10 @@ async function fetchCrosshair(lookup: Lookup): Promise<{ code: string; name: str
 
     const url = `${LEETIFY_BASE}/api/profile/${lookup.kind}/${encodeURIComponent(lookup.value)}/crosshair`;
     const response = await fetch(url);
+
+    if ((response.headers.get("content-type") ?? "").includes("text/html")) {
+        throw new Error("no leetify proxy here");
+    }
 
     if (response.status === 404) {
         throw new Error("leetify profile for " + lookup.title + " not found");
@@ -190,7 +216,7 @@ export function buildSearch(
     playersUrl: string,
     iconUrl: string,
     csgoHeight: () => number,
-    onLoad: (settings: CrosshairSettings, name: string, hash: string, csgo: boolean) => void,
+    onLoad: (settings: CrosshairSettings, name: string, hash: string | null, csgo: boolean) => void,
 ): Search {
     const wrap = element("div", "player-search");
     const entryRow = element("div", "player-search__entry");
@@ -208,7 +234,7 @@ export function buildSearch(
     entry.type = "search";
     entry.spellcheck = false;
     entry.autocomplete = "off";
-    entry.placeholder = "Search a pro, SteamID64, Steam profile link or Leetify handle";
+    entry.placeholder = "Search a pro, SteamID64, Steam profile link, Leetify handle or code";
 
     entryRow.append(icon, entry);
     wrap.append(entryRow, results, status);
@@ -228,8 +254,29 @@ export function buildSearch(
         [...results.children].forEach((row, i) => row.classList.toggle("selected", i === selected));
     };
 
+    const loadCode = (lookup: Lookup) => {
+        const decoded = decodeShareCode(lookup.value, csgoHeight());
+
+        close();
+
+        if (!decoded.ok) {
+            setStatus("Invalid or old crosshair code", true);
+
+            return;
+        }
+
+        onLoad(decoded.settings, "", null, decoded.csgo);
+        setStatus("Loaded crosshair code" + (decoded.csgo ? ", converted from a CSGO code" : ""));
+    };
+
     const run = async (lookup: Lookup, hash = lookupHash(lookup)) => {
         if (busy) {
+            return;
+        }
+
+        if (lookup.kind === "code") {
+            loadCode(lookup);
+
             return;
         }
 
@@ -259,11 +306,13 @@ export function buildSearch(
         const text = entry.value;
         const typed = text.trim().toLowerCase();
 
-        lookups = matchPlayers(text);
+        lookups = decodeShareCode(text.trim()).ok
+            ? [{ kind: "code", value: text.trim(), title: text.trim(), detail: "Crosshair code" }]
+            : matchPlayers(text);
 
         const exactPlayer = lookups.some((lookup) => lookup.title.toLowerCase() === typed);
 
-        if (!exactPlayer) {
+        if (!exactPlayer && lookups[0]?.kind !== "code") {
             lookups.push(...parseLookups(text));
         }
 

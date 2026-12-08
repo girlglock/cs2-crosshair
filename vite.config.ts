@@ -3,12 +3,6 @@ import JavaScriptObfuscator from "javascript-obfuscator";
 import { type Plugin, defineConfig } from "vite";
 
 const leetifyProxy = {
-    "/leetify/steam": {
-        target: "https://steamcommunity.com",
-        changeOrigin: true,
-        rewrite: (path: string) => path.replace(/^\/leetify\/steam(\/id\/[^/?]+).*$/, "$1/?xml=1"),
-    },
-
     "/leetify": {
         target: "https://api.cs-prod.leetify.com",
         changeOrigin: true,

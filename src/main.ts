@@ -118,6 +118,7 @@ function save(): void {
     } catch {}
 
     history.replaceState(null, "", "#" + (hashLookup ?? data.code));
+    showCode();
     document.title = (hashLookup && playerName ? playerName + "'s crosshair" : "cs2-crosshair-viewer") + " - " + location.host;
 }
 
@@ -750,8 +751,62 @@ $("fullscreen").addEventListener("click", () => {
 
 $("undo").addEventListener("click", () => replaceSettings(undoSnapshot, true));
 $("reset").addEventListener("click", () => replaceSettings(defaultSettings()));
-$("share").addEventListener("click", openSharePopup);
 $("save").addEventListener("click", openSavePopup);
+
+const codeEntry = $("code") as HTMLInputElement;
+const copyLabel = $("copy").querySelector("span")!;
+
+let copyTimer = 0;
+
+function showCode(): void {
+    if (document.activeElement === codeEntry) {
+        return;
+    }
+
+    codeEntry.value = encodeShareCode(settings);
+    codeEntry.classList.remove("code-field__entry--invalid");
+}
+
+function loadCode(): void {
+    const result = decodeShareCode(codeEntry.value, gameHeight);
+
+    if (!result.ok) {
+        codeEntry.classList.add("code-field__entry--invalid");
+
+        return;
+    }
+
+    codeEntry.blur();
+    replaceSettings(result.settings, true, null, result.csgo);
+}
+
+codeEntry.addEventListener("focus", () => codeEntry.select());
+
+codeEntry.addEventListener("input", () => {
+    const text = codeEntry.value.trim();
+
+    codeEntry.classList.toggle("code-field__entry--invalid", text !== "" && !decodeShareCode(text).ok);
+});
+
+codeEntry.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+        loadCode();
+    } else if (event.key === "Escape") {
+        codeEntry.blur();
+        showCode();
+    }
+});
+
+$("load").addEventListener("click", loadCode);
+
+$("copy").addEventListener("click", () => {
+    codeEntry.blur();
+    showCode();
+    navigator.clipboard?.writeText(codeEntry.value);
+    copyLabel.textContent = "Copied";
+    clearTimeout(copyTimer);
+    copyTimer = window.setTimeout(() => (copyLabel.textContent = "Copy"), 1200);
+});
 
 function crosshairImage(native: boolean): HTMLCanvasElement | null {
     if (!lastFrame) {
@@ -848,60 +903,6 @@ function openSavePopup(): void {
             { text: "Cancel", onClick: () => close() },
         ],
     );
-}
-
-function openSharePopup(): void {
-    const entryWrap = element("div", "popup__entry");
-    const entry = element("input", "text-entry");
-    const invalid = element("div", "popup__message popup__message--error hidden", "Invalid or old crosshair code");
-
-    entry.spellcheck = false;
-    entry.value = encodeShareCode(settings);
-    entryWrap.appendChild(entry);
-
-    const submit = () => {
-        const result = decodeShareCode(entry.value, gameHeight);
-
-        if (!result.ok) {
-            invalid.classList.remove("hidden");
-
-            return;
-        }
-
-        replaceSettings(result.settings, true, null, result.csgo);
-        close();
-    };
-
-    entry.addEventListener("input", () => {
-        const text = entry.value.trim();
-
-        invalid.classList.toggle("hidden", text === "" || decodeShareCode(text).ok);
-    });
-
-    entry.addEventListener("keydown", (event) => {
-        if (event.key === "Enter") {
-            submit();
-        }
-    });
-
-    const close = openPopup("Share or Import", [entryWrap, invalid], [
-        { text: "Import", onClick: submit },
-
-        {
-            text: "Copy Your Code",
-
-            onClick: () => {
-                navigator.clipboard?.writeText(encodeShareCode(settings));
-                entry.value = encodeShareCode(settings);
-                invalid.classList.add("hidden");
-            },
-        },
-
-        { text: "Cancel", onClick: () => close() },
-    ]);
-
-    entry.focus();
-    entry.select();
 }
 
 const RETURN_SPEED = 18;

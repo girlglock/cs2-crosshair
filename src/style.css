@@ -504,16 +504,48 @@ body {
     display: flex;
 }
 
+.code-field {
+    display: flex;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: 520px;
+    margin-right: auto;
+}
+
+.code-field__entry {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    margin: 2px;
+    padding: 0 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: var(--base-text);
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid transparent;
+    outline: none;
+}
+
+.code-field__entry:focus {
+    color: white;
+    border-color: rgb(110, 110, 110);
+}
+
+.code-field__entry--invalid,
+.code-field__entry--invalid:focus {
+    border-color: rgb(200, 60, 60);
+}
+
 .xhair-ctrl-btn {
     height: 32px;
     margin: 2px;
     padding: 0 4px;
-    background: linear-gradient(to bottom, #000000aa, #00000088);
+    background: rgba(0, 0, 0, 0.6);
     transition: background-color 0.15s;
 }
 
 .xhair-ctrl-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background: rgba(40, 40, 40, 0.75);
 }
 
 .xhair-ctrl-btn > span {

@@ -46,7 +46,24 @@
         ],
         "fullAuto": false,
         "type": "WEAPONTYPE_KNIFE",
-        "melee": true
+        "melee": true,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilMagnitude": [
+            0.0,
+            0.0
+        ],
+        "recoilMagnitudeVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilSeed": 26701
     },
     {
         "id": "weapon_m249",
@@ -92,7 +109,24 @@
         "cycleTime": 0.08,
         "fullAuto": true,
         "type": "WEAPONTYPE_MACHINEGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            50.0,
+            50.0
+        ],
+        "recoilMagnitude": [
+            25.0,
+            25.0
+        ],
+        "recoilMagnitudeVariance": [
+            2.0,
+            2.0
+        ],
+        "recoilSeed": 50310
     },
     {
         "id": "weapon_negev",
@@ -138,7 +172,24 @@
         "cycleTime": 0.075,
         "fullAuto": true,
         "type": "WEAPONTYPE_MACHINEGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilMagnitude": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitudeVariance": [
+            2.0,
+            2.0
+        ],
+        "recoilSeed": 57966
     },
     {
         "id": "weapon_cz75a",
@@ -184,7 +235,24 @@
         "cycleTime": 0.1,
         "fullAuto": true,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            120.0,
+            180.0
+        ],
+        "recoilMagnitude": [
+            31.0,
+            27.0
+        ],
+        "recoilMagnitudeVariance": [
+            6.0,
+            12.0
+        ],
+        "recoilSeed": 9788
     },
     {
         "id": "weapon_deagle",
@@ -230,7 +298,24 @@
         "cycleTime": 0.225,
         "fullAuto": false,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            60.0,
+            60.0
+        ],
+        "recoilMagnitude": [
+            48.200001,
+            48.200001
+        ],
+        "recoilMagnitudeVariance": [
+            18.0,
+            18.0
+        ],
+        "recoilSeed": 1454
     },
     {
         "id": "weapon_elite",
@@ -276,7 +361,24 @@
         "cycleTime": 0.12,
         "fullAuto": false,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitude": [
+            27.0,
+            27.0
+        ],
+        "recoilMagnitudeVariance": [
+            4.0,
+            4.0
+        ],
+        "recoilSeed": 24563
     },
     {
         "id": "weapon_fiveseven",
@@ -325,7 +427,24 @@
         ],
         "fullAuto": false,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            5.0,
+            5.0
+        ],
+        "recoilMagnitude": [
+            25.0,
+            25.0
+        ],
+        "recoilMagnitudeVariance": [
+            4.0,
+            4.0
+        ],
+        "recoilSeed": 33244
     },
     {
         "id": "weapon_glock",
@@ -374,7 +493,24 @@
         ],
         "fullAuto": false,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitude": [
+            18.0,
+            30.0
+        ],
+        "recoilMagnitudeVariance": [
+            0.0,
+            5.0
+        ],
+        "recoilSeed": 4484
     },
     {
         "id": "weapon_hkp2000",
@@ -420,7 +556,24 @@
         "cycleTime": 0.17,
         "fullAuto": false,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilMagnitude": [
+            26.0,
+            26.0
+        ],
+        "recoilMagnitudeVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilSeed": 5426
     },
     {
         "id": "weapon_p250",
@@ -469,7 +622,24 @@
         ],
         "fullAuto": false,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            10.0,
+            10.0
+        ],
+        "recoilMagnitude": [
+            26.0,
+            26.0
+        ],
+        "recoilMagnitudeVariance": [
+            3.0,
+            3.0
+        ],
+        "recoilSeed": 9788
     },
     {
         "id": "weapon_revolver",
@@ -518,7 +688,24 @@
         ],
         "fullAuto": true,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            3.0
+        ],
+        "recoilAngleVariance": [
+            40.0,
+            50.0
+        ],
+        "recoilMagnitude": [
+            20.0,
+            45.0
+        ],
+        "recoilMagnitudeVariance": [
+            0.0,
+            6.0
+        ],
+        "recoilSeed": 12345
     },
     {
         "id": "weapon_tec9",
@@ -564,7 +751,24 @@
         "cycleTime": 0.12,
         "fullAuto": false,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            60.0,
+            60.0
+        ],
+        "recoilMagnitude": [
+            23.0,
+            23.0
+        ],
+        "recoilMagnitudeVariance": [
+            3.0,
+            3.0
+        ],
+        "recoilSeed": 789
     },
     {
         "id": "weapon_usp_silencer",
@@ -610,7 +814,24 @@
         "cycleTime": 0.17,
         "fullAuto": false,
         "type": "WEAPONTYPE_PISTOL",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilMagnitude": [
+            29.0,
+            23.0
+        ],
+        "recoilMagnitudeVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilSeed": 5426
     },
     {
         "id": "weapon_ak47",
@@ -656,7 +877,24 @@
         "cycleTime": 0.1,
         "fullAuto": true,
         "type": "WEAPONTYPE_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            70.0,
+            70.0
+        ],
+        "recoilMagnitude": [
+            30.0,
+            30.0
+        ],
+        "recoilMagnitudeVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilSeed": 223
     },
     {
         "id": "weapon_aug",
@@ -702,7 +940,24 @@
         "cycleTime": 0.1,
         "fullAuto": true,
         "type": "WEAPONTYPE_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            60.0,
+            60.0
+        ],
+        "recoilMagnitude": [
+            24.0,
+            16.0
+        ],
+        "recoilMagnitudeVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilSeed": 24204
     },
     {
         "id": "weapon_famas",
@@ -748,7 +1003,24 @@
         "cycleTime": 0.09,
         "fullAuto": true,
         "type": "WEAPONTYPE_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            60.0,
+            50.0
+        ],
+        "recoilMagnitude": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitudeVariance": [
+            1.0,
+            1.0
+        ],
+        "recoilSeed": 39623
     },
     {
         "id": "weapon_galilar",
@@ -794,7 +1066,24 @@
         "cycleTime": 0.09,
         "fullAuto": true,
         "type": "WEAPONTYPE_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            70.0,
+            70.0
+        ],
+        "recoilMagnitude": [
+            21.0,
+            21.0
+        ],
+        "recoilMagnitudeVariance": [
+            1.0,
+            1.0
+        ],
+        "recoilSeed": 51191
     },
     {
         "id": "weapon_m4a1",
@@ -840,7 +1129,24 @@
         "cycleTime": 0.09,
         "fullAuto": true,
         "type": "WEAPONTYPE_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            70.0,
+            70.0
+        ],
+        "recoilMagnitude": [
+            23.0,
+            23.0
+        ],
+        "recoilMagnitudeVariance": [
+            0.0,
+            0.0
+        ],
+        "recoilSeed": 38965
     },
     {
         "id": "weapon_m4a1_silencer",
@@ -886,7 +1192,24 @@
         "cycleTime": 0.1,
         "fullAuto": true,
         "type": "WEAPONTYPE_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            65.0,
+            65.0
+        ],
+        "recoilMagnitude": [
+            25.0,
+            21.0
+        ],
+        "recoilMagnitudeVariance": [
+            3.0,
+            0.0
+        ],
+        "recoilSeed": 38965
     },
     {
         "id": "weapon_sg556",
@@ -932,7 +1255,24 @@
         "cycleTime": 0.11,
         "fullAuto": true,
         "type": "WEAPONTYPE_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            60.0,
+            60.0
+        ],
+        "recoilMagnitude": [
+            28.0,
+            19.0
+        ],
+        "recoilMagnitudeVariance": [
+            2.0,
+            2.0
+        ],
+        "recoilSeed": 43500
     },
     {
         "id": "weapon_mag7",
@@ -978,7 +1318,24 @@
         "cycleTime": 0.85,
         "fullAuto": false,
         "type": "WEAPONTYPE_SHOTGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitude": [
+            165.0,
+            165.0
+        ],
+        "recoilMagnitudeVariance": [
+            25.0,
+            25.0
+        ],
+        "recoilSeed": 12518
     },
     {
         "id": "weapon_nova",
@@ -1024,7 +1381,24 @@
         "cycleTime": 0.88,
         "fullAuto": false,
         "type": "WEAPONTYPE_SHOTGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitude": [
+            143.0,
+            143.0
+        ],
+        "recoilMagnitudeVariance": [
+            22.0,
+            22.0
+        ],
+        "recoilSeed": 7763
     },
     {
         "id": "weapon_sawedoff",
@@ -1070,7 +1444,24 @@
         "cycleTime": 0.85,
         "fullAuto": false,
         "type": "WEAPONTYPE_SHOTGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitude": [
+            143.0,
+            143.0
+        ],
+        "recoilMagnitudeVariance": [
+            22.0,
+            22.0
+        ],
+        "recoilSeed": 1089
     },
     {
         "id": "weapon_xm1014",
@@ -1116,7 +1507,24 @@
         "cycleTime": 0.35,
         "fullAuto": true,
         "type": "WEAPONTYPE_SHOTGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitude": [
+            80.0,
+            80.0
+        ],
+        "recoilMagnitudeVariance": [
+            20.0,
+            20.0
+        ],
+        "recoilSeed": 24862
     },
     {
         "id": "weapon_awp",
@@ -1162,7 +1570,24 @@
         "cycleTime": 1.455,
         "fullAuto": false,
         "type": "WEAPONTYPE_SNIPER_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitude": [
+            78.0,
+            25.0
+        ],
+        "recoilMagnitudeVariance": [
+            15.0,
+            2.0
+        ],
+        "recoilSeed": 4100
     },
     {
         "id": "weapon_g3sg1",
@@ -1208,7 +1633,24 @@
         "cycleTime": 0.25,
         "fullAuto": true,
         "type": "WEAPONTYPE_SNIPER_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            30.0,
+            30.0
+        ],
+        "recoilMagnitude": [
+            30.0,
+            30.0
+        ],
+        "recoilMagnitudeVariance": [
+            4.0,
+            4.0
+        ],
+        "recoilSeed": 29908
     },
     {
         "id": "weapon_scar20",
@@ -1254,7 +1696,24 @@
         "cycleTime": 0.25,
         "fullAuto": true,
         "type": "WEAPONTYPE_SNIPER_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            30.0,
+            30.0
+        ],
+        "recoilMagnitude": [
+            31.0,
+            31.0
+        ],
+        "recoilMagnitudeVariance": [
+            4.0,
+            4.0
+        ],
+        "recoilSeed": 19364
     },
     {
         "id": "weapon_ssg08",
@@ -1300,7 +1759,24 @@
         "cycleTime": 1.25,
         "fullAuto": false,
         "type": "WEAPONTYPE_SNIPER_RIFLE",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            20.0,
+            20.0
+        ],
+        "recoilMagnitude": [
+            33.0,
+            25.0
+        ],
+        "recoilMagnitudeVariance": [
+            15.0,
+            2.0
+        ],
+        "recoilSeed": 1278
     },
     {
         "id": "weapon_bizon",
@@ -1346,7 +1822,24 @@
         "cycleTime": 0.08,
         "fullAuto": true,
         "type": "WEAPONTYPE_SUBMACHINEGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            70.0,
+            70.0
+        ],
+        "recoilMagnitude": [
+            18.0,
+            18.0
+        ],
+        "recoilMagnitudeVariance": [
+            1.0,
+            1.0
+        ],
+        "recoilSeed": 36387
     },
     {
         "id": "weapon_mac10",
@@ -1392,7 +1885,24 @@
         "cycleTime": 0.075,
         "fullAuto": true,
         "type": "WEAPONTYPE_SUBMACHINEGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            70.0,
+            70.0
+        ],
+        "recoilMagnitude": [
+            18.0,
+            18.0
+        ],
+        "recoilMagnitudeVariance": [
+            1.0,
+            1.0
+        ],
+        "recoilSeed": 34079
     },
     {
         "id": "weapon_mp5sd",
@@ -1438,7 +1948,24 @@
         "cycleTime": 0.08,
         "fullAuto": true,
         "type": "WEAPONTYPE_SUBMACHINEGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            70.0,
+            70.0
+        ],
+        "recoilMagnitude": [
+            16.0,
+            16.0
+        ],
+        "recoilMagnitudeVariance": [
+            1.0,
+            1.0
+        ],
+        "recoilSeed": 61649
     },
     {
         "id": "weapon_mp7",
@@ -1484,7 +2011,24 @@
         "cycleTime": 0.08,
         "fullAuto": true,
         "type": "WEAPONTYPE_SUBMACHINEGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            70.0,
+            70.0
+        ],
+        "recoilMagnitude": [
+            16.0,
+            16.0
+        ],
+        "recoilMagnitudeVariance": [
+            1.0,
+            1.0
+        ],
+        "recoilSeed": 61649
     },
     {
         "id": "weapon_mp9",
@@ -1530,7 +2074,24 @@
         "cycleTime": 0.07,
         "fullAuto": true,
         "type": "WEAPONTYPE_SUBMACHINEGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            70.0,
+            70.0
+        ],
+        "recoilMagnitude": [
+            21.0,
+            21.0
+        ],
+        "recoilMagnitudeVariance": [
+            1.0,
+            1.0
+        ],
+        "recoilSeed": 50729
     },
     {
         "id": "weapon_p90",
@@ -1576,7 +2137,24 @@
         "cycleTime": 0.07,
         "fullAuto": true,
         "type": "WEAPONTYPE_SUBMACHINEGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            70.0,
+            70.0
+        ],
+        "recoilMagnitude": [
+            16.0,
+            16.0
+        ],
+        "recoilMagnitudeVariance": [
+            1.0,
+            1.0
+        ],
+        "recoilSeed": 6213
     },
     {
         "id": "weapon_ump45",
@@ -1622,6 +2200,23 @@
         "cycleTime": 0.09,
         "fullAuto": true,
         "type": "WEAPONTYPE_SUBMACHINEGUN",
-        "melee": false
+        "melee": false,
+        "recoilAngle": [
+            0.0,
+            0.0
+        ],
+        "recoilAngleVariance": [
+            40.0,
+            40.0
+        ],
+        "recoilMagnitude": [
+            23.0,
+            23.0
+        ],
+        "recoilMagnitudeVariance": [
+            1.0,
+            1.0
+        ],
+        "recoilSeed": 59299
     }
 ]

@@ -1,4 +1,6 @@
 import { type FrameState, type Prim, buildCrosshair } from "./builder.ts";
+import { demoFrames, demoInput } from "./demo.ts";
+import { encodeGif } from "./gif.ts";
 import { type Bounds, Rasterizer, unionBounds } from "./raster.ts";
 import { type CrosshairSettings, Outline, Style, cloneSettings, defaultSettings, rescaleToScreen } from "./settings.ts";
 import { type Search, buildSearch } from "./search.ts";
@@ -71,6 +73,7 @@ interface Stored {
     scaling?: Scaling;
     map?: number;
     weapon?: string;
+    animate?: boolean;
 }
 
 const stored: Stored = (() => {
@@ -104,6 +107,7 @@ let crouch = false;
 let airborne = false;
 let moveSpeed = 0;
 let firingHeld = false;
+let idleAnimation = stored.animate ?? true;
 
 const weaponSim = new WeaponSim(WEAPONS.find((weapon) => weapon.id === (stored.weapon ?? "weapon_ak47")) ?? WEAPONS[0]);
 
@@ -115,11 +119,12 @@ function save(): void {
         scaling,
         map: mapIndex,
         weapon: weaponSim.weapon.id,
+        animate: idleAnimation,
     };
 
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-    } catch {}
+    } catch { }
 
     history.replaceState(null, "", "#" + (hashLookup ?? data.code));
     showCode();
@@ -750,6 +755,20 @@ $("fullscreen").addEventListener("click", () => {
     }
 });
 
+const animateButton = $("animate");
+
+function showIdleAnimation(): void {
+    animateButton.querySelector(".tickbox")!.classList.toggle("tickbox--selected", idleAnimation);
+}
+
+animateButton.addEventListener("click", () => {
+    idleAnimation = !idleAnimation;
+    showIdleAnimation();
+    save();
+});
+
+showIdleAnimation();
+
 $("undo").addEventListener("click", () => replaceSettings(undoSnapshot, true));
 $("reset").addEventListener("click", () => replaceSettings(defaultSettings()));
 $("save").addEventListener("click", openSavePopup);
@@ -823,16 +842,21 @@ function crosshairImage(native: boolean, target = settings): HTMLCanvasElement |
     }
 
     const image = surface.rasterizer.renderTransparent(prims, bounds);
-    const gamePixels = document.createElement("canvas");
 
-    gamePixels.width = image.width;
-    gamePixels.height = image.height;
-    gamePixels.getContext("2d")!.putImageData(image, 0, 0);
+    return native ? scaleToNative(image, bounds) : imageCanvas(image);
+}
 
-    if (!native) {
-        return gamePixels;
-    }
+function imageCanvas(image: ImageData): HTMLCanvasElement {
+    const canvas = document.createElement("canvas");
 
+    canvas.width = image.width;
+    canvas.height = image.height;
+    canvas.getContext("2d")!.putImageData(image, 0, 0);
+
+    return canvas;
+}
+
+function scaleToNative(image: ImageData, bounds: Bounds): HTMLCanvasElement {
     const placement = framePlacement();
     const scaleX = placement.width / surface.width;
     const scaleY = placement.height / surface.height;
@@ -866,30 +890,149 @@ function crosshairImage(native: boolean, target = settings): HTMLCanvasElement |
     return scaled;
 }
 
-function downloadCanvas(canvas: HTMLCanvasElement, name: string): void {
-    canvas.toBlob((blob) => {
-        if (!blob) {
-            return;
+const GIF_FPS = 50;
+
+async function crosshairGif(native: boolean, progress: (fraction: number) => void): Promise<Blob | null> {
+    const centerX = Math.floor(surface.width / 2);
+    const centerY = Math.floor(surface.height / 2);
+    const target = settings;
+    const frames: Prim[][] = [];
+
+    let bounds: Bounds | null = null;
+
+    for (const demo of demoFrames(weaponSim.weapon, GIF_FPS, crouch, airborne)) {
+        const recoil = recoilOffset(demo.sim);
+
+        const frame: FrameState = {
+            ...simState(demo.sim, demo.time, demo.speed),
+            centerX: Math.round(centerX + recoil.x),
+            centerY: Math.round(centerY + recoil.y),
+        };
+
+        const prims = buildCrosshair(target, frame);
+        const frameBounds = unionBounds(prims, surface.width, surface.height);
+
+        frames.push(prims);
+
+        if (frameBounds) {
+            bounds = !bounds
+                ? frameBounds
+                : {
+                    x0: Math.min(bounds.x0, frameBounds.x0),
+                    y0: Math.min(bounds.y0, frameBounds.y0),
+                    x1: Math.max(bounds.x1, frameBounds.x1),
+                    y1: Math.max(bounds.y1, frameBounds.y1),
+                };
+        }
+    }
+
+    if (!bounds) {
+        return null;
+    }
+
+    const rendered: Uint8ClampedArray[] = [];
+
+    let width = 0;
+    let height = 0;
+    let previousKey = "";
+    let previousRgba: Uint8ClampedArray | null = null;
+
+    for (let i = 0; i < frames.length; i++) {
+        const key = JSON.stringify(frames[i]);
+
+        //only raster new frames
+        if (key !== previousKey || !previousRgba) {
+            const image = surface.rasterizer.renderTransparent(frames[i], bounds);
+            const canvas = native ? scaleToNative(image, bounds) : imageCanvas(image);
+
+            width = canvas.width;
+            height = canvas.height;
+            previousRgba = canvas.getContext("2d")!.getImageData(0, 0, width, height).data;
+            previousKey = key;
         }
 
-        const link = document.createElement("a");
+        rendered.push(previousRgba);
 
-        link.href = URL.createObjectURL(blob);
-        link.download = name;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        if (i % 10 === 0) {
+            progress(i / frames.length);
+            await new Promise((resolve) => setTimeout(resolve));
+        }
+    }
+
+    return encodeGif(
+        width,
+        height,
+        rendered.map((rgba) => ({ rgba, delay: 100 / GIF_FPS })),
+    );
+}
+
+function downloadBlob(blob: Blob, name: string): void {
+    const link = document.createElement("a");
+
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+function downloadCanvas(canvas: HTMLCanvasElement, name: string): void {
+    canvas.toBlob((blob) => {
+        if (blob) {
+            downloadBlob(blob, name);
+        }
     }, "image/png");
+}
+
+function tickBox(label: string): { root: HTMLElement; checked: () => boolean } {
+    const root = element("button", "tickbox-row");
+    const box = element("span", "tickbox");
+
+    root.append(box, element("span", "tickbox-row__label", label));
+    root.addEventListener("click", () => box.classList.toggle("tickbox--selected"));
+
+    return { root, checked: () => box.classList.contains("tickbox--selected") };
 }
 
 function openSavePopup(): void {
     const gameSize = surface.width + "x" + surface.height;
     const nativeSize = monitorWidth + "x" + monitorHeight;
+    const animated = tickBox("Animated GIF");
+    const status = element("div", "popup__message");
 
-    const save = (native: boolean) => {
-        const canvas = crosshairImage(native);
+    const entry = element("div", "popup__entry");
 
-        if (canvas) {
-            downloadCanvas(canvas, "crosshair-" + (native ? gameSize + "-" + scaling + "-" + nativeSize : gameSize) + ".png");
+    let busy = false;
+
+    entry.appendChild(animated.root);
+
+    const save = async (native: boolean) => {
+        if (busy) {
+            return;
+        }
+
+        const name = "crosshair-" + (native ? gameSize + "-" + scaling + "-" + nativeSize : gameSize);
+
+        if (!animated.checked()) {
+            const canvas = crosshairImage(native);
+
+            if (canvas) {
+                downloadCanvas(canvas, name + ".png");
+            }
+
+            close();
+
+            return;
+        }
+
+        busy = true;
+        status.textContent = "Rendering 0%";
+
+        const blob = await crosshairGif(native, (fraction) => {
+            status.textContent = "Rendering " + Math.round(fraction * 100) + "%";
+        });
+
+        if (blob) {
+            downloadBlob(blob, name + ".gif");
         }
 
         close();
@@ -897,7 +1040,7 @@ function openSavePopup(): void {
 
     const close = openPopup(
         "Save to File",
-        [],
+        [entry, status],
         [
             { text: "1:1 Pixels", onClick: () => save(false) },
             { text: "Scaled to Native", onClick: () => save(true) },
@@ -988,8 +1131,10 @@ function drawMagnifier(): void {
     const zoom = size / MAGNIFIER_SOURCE;
     const frame = framePlacement();
 
-    const centerX = displayOffsetX() + frame.x + (Math.round(crosshairX) + 0.5) * (frame.width / surface.width);
-    const centerY = displayOffsetY() + frame.y + (Math.round(crosshairY) + 0.5) * (frame.height / surface.height);
+    const crosshairCenterX = lastFrame?.centerX ?? Math.round(crosshairX);
+    const crosshairCenterY = lastFrame?.centerY ?? Math.round(crosshairY);
+    const centerX = displayOffsetX() + frame.x + (crosshairCenterX + 0.5) * (frame.width / surface.width);
+    const centerY = displayOffsetY() + frame.y + (crosshairCenterY + 0.5) * (frame.height / surface.height);
     const sourceX = Math.floor(centerX) - MAGNIFIER_SOURCE / 2;
     const sourceY = Math.floor(centerY) - MAGNIFIER_SOURCE / 2;
 
@@ -1009,26 +1154,97 @@ function drawMagnifier(): void {
     magnifierCtx.stroke();
 }
 
-function frameState(now: number, dt: number): FrameState {
-    weaponSim.advance(dt, { crouch, speed: moveSpeed, airborne, firing: firingHeld }, now / 1000);
+//cl_crosshair_recoil, the 90 fov is horizontal on 4:3 so half the screen height spans tan 0.75
+function recoilOffset(sim: WeaponSim): { x: number; y: number } {
+    if (!settings.recoil) {
+        return { x: 0, y: 0 };
+    }
 
+    const pixelsPerTan = surface.height / 2 / 0.75;
+    const toRadians = Math.PI / 180;
+
+    return {
+        x: -Math.tan(sim.recoilYaw * toRadians) * pixelsPerTan,
+        y: Math.tan(sim.recoilPitch * toRadians) * pixelsPerTan,
+    };
+}
+
+function simState(sim: WeaponSim, time: number, speed: number): FrameState {
     return {
         width: surface.width,
         height: gameHeight,
         fov: 90,
-        inaccuracy: weaponSim.inaccuracy,
-        accuracyPenalty: weaponSim.penalty,
-        spread: weaponSim.spread,
+        inaccuracy: sim.inaccuracy,
+        accuracyPenalty: sim.penalty,
+        spread: sim.spread,
         preview: false,
         dynamicPreview: false,
-        time: now / 1000,
-        shotFeedback: weaponSim.shotFeedback,
+        time,
+        shotFeedback: sim.shotFeedback,
         onGround: !airborne,
         ducking: crouch,
-        speed: moveSpeed,
+        speed,
+    };
+}
 
-        centerX: Math.round(crosshairX),
-        centerY: Math.round(crosshairY),
+const DEMO_PAUSE = 3000;
+let demoClock = 0;
+let demoRunning = false;
+let demoPausedUntil = 0;
+let adjusting = false;
+
+const demoLabel = $("demo-label");
+
+function pauseDemo(): void {
+    demoPausedUntil = performance.now() + DEMO_PAUSE;
+}
+
+for (const panel of [$("menu-column"), $("web-panel"), $("overlay-root")]) {
+    panel.addEventListener("pointerdown", () => {
+        adjusting = true;
+        pauseDemo();
+    });
+
+    panel.addEventListener("input", pauseDemo);
+    panel.addEventListener("wheel", pauseDemo, { passive: true });
+    panel.addEventListener("keydown", pauseDemo);
+}
+
+window.addEventListener("pointerup", () => {
+    if (adjusting) {
+        adjusting = false;
+        pauseDemo();
+    }
+});
+
+function frameState(now: number, dt: number): FrameState {
+    const demo = idleAnimation && pointerX === null && !firingHeld && !adjusting && now >= demoPausedUntil;
+
+    if (demo !== demoRunning) {
+        demoRunning = demo;
+        demoClock = 0;
+    }
+
+    let input = { speed: moveSpeed, firing: firingHeld, label: "" };
+
+    if (demo) {
+        input = demoInput(weaponSim.weapon, demoClock);
+        demoClock += dt;
+    }
+
+    if (demoLabel.textContent !== input.label) {
+        demoLabel.textContent = input.label;
+        demoLabel.hidden = input.label === "";
+    }
+
+    weaponSim.advance(dt, { crouch, speed: input.speed, airborne, firing: input.firing }, now / 1000);
+
+    const recoil = recoilOffset(weaponSim);
+
+    return {
+        ...simState(weaponSim, now / 1000, input.speed),
+        centerX: Math.round(crosshairX + recoil.x),
+        centerY: Math.round(crosshairY + recoil.y),
     };
 }
 

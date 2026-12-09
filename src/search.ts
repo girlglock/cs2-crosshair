@@ -144,6 +144,67 @@ function parseHashLookup(text: string): Lookup | null {
     return parseLookups(trimmed)[0] ?? null;
 }
 
+interface MiniProfile {
+    avatar: string | null;
+    premier: number | null;
+    faceit: number | null;
+    mm: MapRank[];
+    recentMatches: string[];
+}
+
+type RankEntry = { type?: string; dataSource?: string; skillLevel?: number };
+
+type MapRank = { map: string; level: number };
+
+const skill = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : null);
+
+const readMm = (value: unknown) => {
+    const map = (value as { map?: unknown })?.map;
+    const level = skill((value as { level?: unknown })?.level);
+
+    return typeof map === "string" && level !== null && level >= 1 && level <= 18 ? { map, level } : null;
+};
+
+//every ranked mm map
+const mmRanks = (ranks: unknown[]) =>
+    ranks
+        .map((rank) => readMm(rank))
+        .filter((rank): rank is MapRank => rank !== null)
+        .sort((a, b) => b.level - a.level);
+
+const rawMm = (ranks: RankEntry[]) =>
+    ranks.filter((rank) => rank?.dataSource === "matchmaking" && rank.type !== "premier").map((rank) => ({ map: rank.type, level: rank.skillLevel }));
+
+async function fetchMiniProfile(steamId: string): Promise<MiniProfile | null> {
+    try {
+        const response = await fetch(`${LEETIFY_BASE}/api/mini-profiles/${steamId}`);
+
+        if (!response.ok) {
+            return null;
+        }
+
+        const data = await response.json();
+        const ranks: RankEntry[] = Array.isArray(data?.ranks) ? data.ranks : [];
+        const findRank = (test: (rank: RankEntry) => boolean) => skill(ranks.find((rank) => rank && test(rank))?.skillLevel);
+        const avatar = data?.avatar ?? data?.steamAvatarUrl;
+
+        const matches = (Array.isArray(data?.recentMatches) ? data.recentMatches : [])
+            .map((match: unknown) => (typeof match === "string" ? match : (match as { result?: unknown })?.result))
+            .filter((result: unknown): result is string => result === "win" || result === "loss" || result === "tie")
+            .slice(0, 5);
+
+        return {
+            avatar: typeof avatar === "string" && avatar.startsWith("https://avatars.steamstatic.com/") ? avatar : null,
+            premier: "premier" in data ? skill(data.premier) : findRank((rank) => rank.type === "premier" && rank.dataSource === "matchmaking"),
+            faceit: "faceit" in data ? skill(data.faceit) : findRank((rank) => rank.dataSource === "faceit"),
+            mm: mmRanks(Array.isArray(data.mm) ? data.mm : data.mm ? [data.mm] : rawMm(ranks)),
+            recentMatches: matches,
+        };
+    } catch {
+        return null;
+    }
+}
+
 //steam vanity to sid64
 async function resolveSteamVanity(name: string): Promise<string | null> {
     let data;
@@ -308,7 +369,17 @@ export function buildSearch(
     const entry = element("input", "setting-search-textentry");
     const results = element("div", "player-search__results hidden");
     const status = element("div", "player-search__status");
+    const playerTile = element("a", "nameplate hidden");
+    const avatar = element("div", "nameplate__avatar");
+    const avatarImage = element("img", "nameplate__avatar-image hidden");
+    const playerText = element("div", "nameplate__text");
+    const playerName = element("div", "nameplate__name");
+    const playerStatus = element("div", "nameplate__status");
+    const playerRanks = element("div", "nameplate__ranks hidden");
+    const playerMatches = element("div", "nameplate__matches hidden");
     const historyBar = element("div", "crosshair-history hidden");
+
+    let playerToken = 0;
     const preview = element("div", "crosshair-history__preview hidden");
 
     let lookups: Lookup[] = [];
@@ -323,7 +394,15 @@ export function buildSearch(
     entry.placeholder = "Search a pro, SteamID64, Steam profile link, Leetify handle or code";
 
     entryRow.append(icon, entry);
-    wrap.append(entryRow, results, historyBar, status);
+    avatarImage.alt = "";
+    avatarImage.addEventListener("load", () => avatarImage.classList.remove("hidden"));
+    avatar.appendChild(avatarImage);
+    playerText.append(playerName, playerStatus);
+    playerTile.append(avatar, playerText, playerRanks, playerMatches);
+    playerTile.title = "View on Leetify";
+    playerTile.target = "_blank";
+    playerTile.rel = "noopener noreferrer";
+    wrap.append(entryRow, results, playerTile, historyBar, status);
     document.body.appendChild(preview);
     const attribution = element("a", "leetify-attribution");
     const badge = element("img");
@@ -339,24 +418,142 @@ export function buildSearch(
     document.body.appendChild(attribution);
     container.append(sectionTitle("Player Search"), wrap);
 
-    const setStatus = (text: string, error = false, profile: { name: string; steamId: string | null } | null = null) => {
-        const at = profile?.steamId ? text.indexOf(profile.name) : -1;
-
+    const setStatus = (text: string, error = false) => {
+        status.textContent = text;
         status.classList.toggle("player-search__status--error", error);
+    };
 
-        if (!profile?.steamId || at < 0) {
-            status.textContent = text;
+    const rankUrl = (name: string) => new URL(iconUrl.replace(/[^/]*$/, "ranks/" + name + ".svg"), document.baseURI).href;
+
+    const premierEmblem = (rating: number) => {
+        const tier = Math.min(6, Math.floor(rating / 5000));
+        const emblem = element("div", "premier-rating" + (rating > 0 ? " premier-rating--tier-" + tier : " premier-rating--none"));
+        const background = element("span", "premier-rating__bg");
+        const value = element("span", "premier-rating__value");
+
+        background.style.setProperty("--icon", "url(\"" + rankUrl(rating > 0 ? "premier_rating_bg" : "premier_rating_bg_none") + "\")");
+
+        if (rating > 0) {
+            const major = Math.floor(rating / 1000);
+            const minor = String(rating % 1000).padStart(3, "0");
+
+            value.append(element("span", "premier-rating__major", major > 0 ? major + "," : ""), element("span", "premier-rating__minor", major > 0 ? minor : String(rating)));
+        }
+
+        emblem.title = "Premier";
+        emblem.append(background, value);
+
+        return emblem;
+    };
+
+    const mapLabel = (map: string) => {
+        const name = map.replace(/^(de|cs|ar)_/, "").replace(/_/g, " ");
+
+        return name.charAt(0).toUpperCase() + name.slice(1);
+    };
+
+    const rankList = (ranks: MapRank[]) => {
+        const list = element("div", "rank-list");
+
+        list.appendChild(element("div", "rank-list__title", "MM ranks"));
+
+        for (const rank of ranks) {
+            const row = element("div", "rank-list__row");
+            const image = element("img", "rank-list__emblem");
+
+            image.src = rankUrl("skillgroup" + rank.level);
+            image.alt = "";
+            row.append(image, element("span", "rank-list__map", mapLabel(rank.map)));
+            list.appendChild(row);
+        }
+
+        return list;
+    };
+
+    const mmEmblem = (ranks: MapRank[]) => {
+        const image = element("img", "nameplate__skillgroup");
+        const list = rankList(ranks);
+
+        image.src = rankUrl("skillgroup" + ranks[0].level);
+        image.alt = "MM ranks";
+        image.addEventListener("pointerenter", () => showPreview(image, list));
+        image.addEventListener("pointerleave", hidePreview);
+
+        return image;
+    };
+
+    const faceitEmblem = (level: number) => {
+        const image = element("img", "nameplate__faceit");
+
+        image.src = rankUrl("faceit" + Math.max(1, Math.min(10, level)));
+        image.alt = "FACEIT level " + level;
+        image.title = "FACEIT level " + level;
+
+        return image;
+    };
+
+    const showProfile = (profile: MiniProfile) => {
+        const emblems: HTMLElement[] = [];
+
+        if (profile.premier !== null) {
+            emblems.push(premierEmblem(profile.premier));
+        }
+
+        if (profile.mm.length > 0) {
+            emblems.push(mmEmblem(profile.mm));
+        }
+
+        if (profile.faceit !== null && profile.faceit > 0) {
+            emblems.push(faceitEmblem(profile.faceit));
+        }
+
+        playerRanks.replaceChildren(...emblems);
+        playerRanks.classList.toggle("hidden", emblems.length === 0);
+
+        playerMatches.replaceChildren(
+            ...profile.recentMatches.map((result) => {
+                const pip = element("span", "nameplate__match nameplate__match--" + result, result === "win" ? "W" : result === "loss" ? "L" : "T");
+
+                pip.title = result[0].toUpperCase() + result.slice(1);
+
+                return pip;
+            }),
+        );
+
+        playerMatches.classList.toggle("hidden", profile.recentMatches.length === 0);
+
+        if (profile.avatar) {
+            avatarImage.src = profile.avatar;
+        }
+    };
+
+    const showPlayer = (name: string, steamId: string | null) => {
+        const token = ++playerToken;
+
+        playerName.textContent = name;
+        avatarImage.classList.add("hidden");
+        avatarImage.removeAttribute("src");
+        playerRanks.classList.add("hidden");
+        playerMatches.classList.add("hidden");
+        playerTile.classList.remove("hidden");
+
+        if (!steamId) {
+            playerTile.removeAttribute("href");
 
             return;
         }
 
-        const link = element("a", "player-search__link", profile.name);
+        playerTile.href = "https://leetify.com/app/profile/" + steamId;
 
-        link.href = "https://leetify.com/app/profile/" + profile.steamId;
-        link.title = "View on Leetify";
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        status.replaceChildren(text.slice(0, at), link, text.slice(at + profile.name.length));
+        fetchMiniProfile(steamId).then((profile) => {
+            if (profile && token === playerToken) {
+                showProfile(profile);
+            }
+        });
+    };
+
+    const setPlayerStatus = (label: string, csgo: boolean) => {
+        playerStatus.textContent = label + " crosshair" + (csgo ? ", converted from a CSGO code" : "");
     };
 
     const close = () => {
@@ -421,12 +618,14 @@ export function buildSearch(
     };
 
     const clearHistory = () => {
+        playerToken++;
+        playerTile.classList.add("hidden");
         hidePreview();
         historyBar.replaceChildren();
         historyBar.classList.add("hidden");
     };
 
-    const showHistory = (history: HistoryEntry[], name: string, hash: string, steamId: string | null) => {
+    const showHistory = (history: HistoryEntry[], name: string, hash: string) => {
         const tabs: HTMLElement[] = [];
 
         const entries = history.flatMap((item, i) => {
@@ -447,7 +646,7 @@ export function buildSearch(
             tab.addEventListener("click", () => {
                 tabs.forEach((other) => other.classList.toggle("selected", other === tab));
                 onLoad(item.settings, name, item.current ? hash : null, item.csgo);
-                setStatus("Loaded " + name + "'s " + (item.current ? "current" : item.label) + " crosshair" + (item.csgo ? ", converted from a CSGO code" : ""), false, { name, steamId });
+                setPlayerStatus(item.label, item.csgo);
             });
 
             tabs.push(tab);
@@ -508,8 +707,10 @@ export function buildSearch(
             }
 
             onLoad(decoded.settings, name, hash, decoded.csgo);
-            showHistory(history, name, hash, steamId);
-            setStatus("Loaded " + name + "'s crosshair" + (decoded.csgo ? ", converted from a CSGO code" : ""), false, { name, steamId });
+            showHistory(history, name, hash);
+            setStatus("");
+            showPlayer(name, steamId);
+            setPlayerStatus("Current", decoded.csgo);
         } catch (error) {
             setStatus(error instanceof Error ? error.message : String(error), true);
         } finally {

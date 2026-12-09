@@ -21,6 +21,7 @@
             <div id="monitor-column">
                 <canvas id="monitor"></canvas>
                 <div class="preview-badge" id="preview-badge"></div>
+                <div class="demo-label" id="demo-label" hidden></div>
                 <canvas class="magnifier" id="magnifier" width="192" height="192"></canvas>
                 <button class="pagination-arrow pagination-arrow--left" id="bkg-prev" title="Previous background"></button>
                 <button class="pagination-arrow pagination-arrow--right" id="bkg-next" title="Next background"></button>
@@ -33,6 +34,7 @@
                     </div>
 
                     <div class="preview-controls__group">
+                        <button class="xhair-ctrl-btn xhair-ctrl-btn--toggle" id="animate" title="Cycle through walking, running and shooting while the cursor is off the preview."><span><i class="tickbox tickbox--small"></i>Idle Animation</span></button>
                         <button class="xhair-ctrl-btn" id="fullscreen" title="Show the preview fullscreen."><span>Fullscreen</span></button>
                         <button class="xhair-ctrl-btn" id="save" title="Save the crosshair as a png."><span>Save to File</span></button>
                         <button class="xhair-ctrl-btn" id="undo" title="Undo recent changes to crosshair."><span>Undo Changes</span></button>

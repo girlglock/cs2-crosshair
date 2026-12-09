@@ -377,8 +377,8 @@ export function buildSearch(
         const imageBox = element("div", "crosshair-card__image");
 
         if (image) {
-            image.style.width = image.width / devicePixelRatio + "px";
-            image.style.height = image.height / devicePixelRatio + "px";
+            image.style.width = "calc(" + image.width / devicePixelRatio + "px / var(--ui-scale))";
+            image.style.height = "calc(" + image.height / devicePixelRatio + "px / var(--ui-scale))";
             imageBox.appendChild(image);
         }
 

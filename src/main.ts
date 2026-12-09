@@ -57,6 +57,10 @@ const MENU_WIDTH = 946 + 12;
 
 const MIN_PREVIEW_WIDTH = 360;
 
+//this is where the sphagetti starts from  now on
+const REF_W = 2560;
+const REF_H = 1440;
+
 const MAGNIFIER_SOURCE = 48;
 const STORAGE_KEY = "cs2-crosshair";
 
@@ -331,11 +335,13 @@ const monitorColumn = $("monitor-column");
 
 function applyLayout(): void {
     const dpr = window.devicePixelRatio || 1;
+    const uiScale = Math.min(window.innerWidth / REF_W, window.innerHeight / REF_H);
 
-    const menuScale = Math.max(0.3, Math.min(1, (window.innerWidth - MIN_PREVIEW_WIDTH) / MENU_WIDTH));
+    const menuScale = Math.max(0.3, Math.min(uiScale, (window.innerWidth - MIN_PREVIEW_WIDTH * uiScale) / MENU_WIDTH));
 
     const columnWidth = Math.round(MENU_WIDTH * menuScale * dpr) / dpr;
 
+    document.documentElement.style.setProperty("--ui-scale", uiScale + "");
     menuColumn.style.width = columnWidth + "px";
     uiRoot.style.width = columnWidth / menuScale + "px";
     uiRoot.style.height = window.innerHeight / menuScale + "px";

@@ -26,7 +26,7 @@ export const STYLE_NAMES: Record<Style, string> = {
     [Style.DynamicCrossClassic]: "Dynamic Cross (Classic)",
     [Style.StaticCircle]: "Static Circle",
     [Style.StaticCross]: "Static Cross",
-    [Style.LegacyShotFeedback]: "Dynamic Cross (Legacy/Shot Feedback)",
+    [Style.LegacyShotFeedback]: "Dynamic Cross (Legacy)",
     [Style.DotOnly]: "Dot Only",
     [Style.DynamicQuad]: "Dynamic Quadrant",
     [Style.StaticSquare]: "Static Square",

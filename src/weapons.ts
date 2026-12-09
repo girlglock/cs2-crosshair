@@ -37,7 +37,10 @@ export function weaponLabel(weapon: WeaponStats): string {
 
 const TICK = 1 / 64;
 const LN10 = Math.log(10);
-const SHOT_FEEDBACK_DELTA = 3;
+
+const SHOT_FEEDBACK_DIVISOR = 3.5;
+const SHOT_FEEDBACK_MAX = 25;
+const SHOT_FEEDBACK_DRAIN = 42;
 
 const RECOIL_TABLE_SIZE = 64;
 const RECOIL_VARIANCE = 0.55; //weapon_recoil_variance
@@ -305,7 +308,7 @@ export class WeaponSim {
             this.shotsFired += 1;
             this.nextShot = now + this.cycleTime;
             this.lastShot = now;
-            this.shotFeedback = Math.min(25, this.shotFeedback + SHOT_FEEDBACK_DELTA / 3.5);
+            this.shotFeedback = Math.min(SHOT_FEEDBACK_MAX, this.shotFeedback + (this.weapon.recoilMagnitude?.[0] ?? 0) / SHOT_FEEDBACK_DIVISOR);
             this.kickBack();
         }
 
@@ -323,7 +326,7 @@ export class WeaponSim {
         const decay = Math.exp(-TICK * (LN10 / Math.max(0.001, this.recoveryTime(input.crouch))));
 
         this.penalty = base + (this.penalty - base) * decay;
-        this.shotFeedback = Math.max(0, this.shotFeedback - TICK * 42);
+        this.shotFeedback = Math.max(0, this.shotFeedback - TICK * SHOT_FEEDBACK_DRAIN);
 
         const maxSpeed = this.weapon.maxSpeed[0];
         const moveScale = Math.min(1, Math.max(0, (input.speed - maxSpeed * 0.34) / (maxSpeed * 0.95 - maxSpeed * 0.34)));
@@ -347,23 +350,5 @@ export class WeaponSim {
             tickTime += TICK;
             this.tick(input, tickTime);
         }
-    }
-}
-
-export class PreviewShotFeedback {
-    value = 0;
-    private timer = 0;
-
-    advance(dt: number): void {
-        this.timer -= dt;
-
-        if (this.timer < 0) {
-            this.value += 15;
-            this.timer = Math.random() * 0.6;
-        }
-
-        this.value = Math.min(25, Math.max(0, this.value));
-        this.value = this.value <= 0 ? 0 : this.value - dt * 42;
-        this.value = Math.max(0, this.value);
     }
 }

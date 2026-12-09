@@ -405,7 +405,7 @@ const STYLE_OPTIONS: [number, string][] = [
     [Style.DynamicCross, "Dynamic Cross"],
     [Style.DynamicCircle, "Dynamic Circle"],
     [Style.DynamicCrossClassic, "Dynamic Cross (Classic)"],
-    [Style.LegacyShotFeedback, "Dynamic Cross (Legacy/Shot Feedback)"],
+    [Style.LegacyShotFeedback, "Dynamic Cross (Legacy)"],
     [Style.DynamicQuad, "Dynamic Quadrant"],
 ];
 

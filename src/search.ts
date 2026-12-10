@@ -1,6 +1,6 @@
 import { type CrosshairSettings } from "./settings.ts";
 import { decodeShareCode } from "./sharecode.ts";
-import { element, sectionTitle } from "./ui.ts";
+import { element, sectionTitle, thumbnailBox } from "./ui.ts";
 
 type Player = [name: string, steamId: string, type: string];
 
@@ -571,15 +571,8 @@ export function buildSearch(
 
     const buildCard = (image: HTMLCanvasElement | null, stats: Stats | null) => {
         const card = element("div", "crosshair-card");
-        const imageBox = element("div", "crosshair-card__image");
 
-        if (image) {
-            image.style.width = "calc(" + image.width / devicePixelRatio + "px / var(--ui-scale))";
-            image.style.height = "calc(" + image.height / devicePixelRatio + "px / var(--ui-scale))";
-            imageBox.appendChild(image);
-        }
-
-        card.appendChild(imageBox);
+        card.appendChild(thumbnailBox(image, "crosshair-card__image"));
 
         const rows = stats ? STAT_ROWS.map(([icon, label, format]) => [icon, label, format(stats)] as const).filter(([, , value]) => value !== null) : [];
 

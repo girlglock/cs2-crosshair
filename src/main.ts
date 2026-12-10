@@ -2,7 +2,8 @@ import { type FrameState, type Prim, buildCrosshair } from "./builder.ts";
 import { demoFrames, demoInput } from "./demo.ts";
 import { encodeGif } from "./gif.ts";
 import { type Bounds, Rasterizer, unionBounds } from "./raster.ts";
-import { type CrosshairSettings, Outline, Style, cloneSettings, defaultSettings, rescaleToScreen } from "./settings.ts";
+import { type CrosshairSettings, Outline, Style, cloneSettings, defaultSettings, randomSettings, rescaleToScreen } from "./settings.ts";
+import { buildSaved } from "./saved.ts";
 import { type Search, buildSearch } from "./search.ts";
 import { decodeShareCode, encodeShareCode } from "./sharecode.ts";
 import { type Control, colorRow, dropdownRow, element, openPopup, sectionTitle, separator, setOverlayRoot, sliderRow } from "./ui.ts";
@@ -274,8 +275,11 @@ const surface = new CrosshairSurface(document.createElement("canvas"), (ctx, wid
 
 const gameWidth = () => Math.round(gameHeight * (ASPECTS.find(([key]) => key === aspect)?.[1] ?? 16 / 9));
 
+let savedThumbnailsDirty = true;
+
 function applyGameSize(): void {
     surface.setSize(gameWidth(), gameHeight);
+    savedThumbnailsDirty = true;
 }
 
 const display = $<HTMLCanvasElement>("monitor");
@@ -771,6 +775,7 @@ showIdleAnimation();
 
 $("undo").addEventListener("click", () => replaceSettings(undoSnapshot, true));
 $("reset").addEventListener("click", () => replaceSettings(defaultSettings()));
+$("randomize").addEventListener("click", () => replaceSettings(randomSettings(source.recoil)));
 $("save").addEventListener("click", openSavePopup);
 
 const codeEntry = $("code") as HTMLInputElement;
@@ -818,6 +823,13 @@ codeEntry.addEventListener("keydown", (event) => {
 });
 
 $("load").addEventListener("click", loadCode);
+
+const refreshSaved = buildSaved(codeEntry.parentElement!, {
+    currentCode: () => encodeShareCode(source),
+    csgoHeight: () => gameHeight,
+    thumbnail: (next) => crosshairImage(false, rescaleToScreen(next, gameHeight)),
+    onLoad: (next, csgo) => replaceSettings(next, true, null, csgo),
+});
 
 $("copy").addEventListener("click", () => {
     codeEntry.blur();
@@ -994,8 +1006,6 @@ function tickBox(label: string): { root: HTMLElement; checked: () => boolean } {
 }
 
 function openSavePopup(): void {
-    const gameSize = surface.width + "x" + surface.height;
-    const nativeSize = monitorWidth + "x" + monitorHeight;
     const animated = tickBox("Animated GIF");
     const status = element("div", "popup__message");
 
@@ -1010,7 +1020,7 @@ function openSavePopup(): void {
             return;
         }
 
-        const name = "crosshair-" + (native ? gameSize + "-" + scaling + "-" + nativeSize : gameSize);
+        const name = encodeShareCode(source) + (native ? "-native" : "");
 
         if (!animated.checked()) {
             const canvas = crosshairImage(native);
@@ -1260,6 +1270,12 @@ function render(now: number): void {
     if (display.width > 1 && display.height > 1) {
         updateCrosshairPosition(dt);
         lastFrame = frameState(now, dt);
+
+        if (savedThumbnailsDirty) {
+            savedThumbnailsDirty = false;
+            refreshSaved();
+        }
+
         surface.draw(buildCrosshair(settings, lastFrame));
         present();
         drawMagnifier();

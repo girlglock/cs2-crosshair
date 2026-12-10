@@ -57,6 +57,7 @@ function trackPointer(target: HTMLElement, onMove: (ratioX: number, ratioY: numb
             return;
         }
 
+        event.preventDefault();
         target.setPointerCapture(event.pointerId);
         target.classList.add("dragging");
         update(event);
@@ -577,6 +578,24 @@ export function openPopup(title: string, body: HTMLElement[], buttons: PopupButt
     overlayRoot.appendChild(dim);
 
     return close;
+}
+
+export function thumbnailBox(canvas: HTMLCanvasElement | null, className: string, maxSize = Infinity): HTMLElement {
+    const box = element("div", className);
+
+    if (!canvas) {
+        return box;
+    }
+
+    const width = canvas.width / devicePixelRatio;
+    const height = canvas.height / devicePixelRatio;
+    const fit = Math.min(1, maxSize / Math.max(width, height));
+
+    canvas.style.width = "calc(" + width * fit + "px / var(--ui-scale))";
+    canvas.style.height = "calc(" + height * fit + "px / var(--ui-scale))";
+    box.appendChild(canvas);
+
+    return box;
 }
 
 export { element };

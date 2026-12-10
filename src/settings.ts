@@ -85,6 +85,47 @@ export function defaultSettings(): CrosshairSettings {
     };
 }
 
+const randomInt = (min: number, max: number) => min + Math.floor(Math.random() * (max - min + 1));
+const randomChance = (chance: number) => Math.random() < chance;
+const randomStep = (min: number, max: number, step: number) => min + randomInt(0, Math.round((max - min) / step)) * step;
+
+function randomColor(): Rgba {
+    const hue = Math.random() * 6;
+    const saturation = 0.6 + Math.random() * 0.4;
+    const channel = (offset: number) => {
+        const distance = Math.abs(((hue + offset) % 6) - 3);
+        const ramp = Math.min(1, Math.max(0, distance - 1));
+
+        return Math.round(255 * (1 - saturation * (1 - ramp)));
+    };
+
+    return { r: channel(0), g: channel(4), b: channel(2), a: randomChance(0.8) ? 255 : randomInt(180, 254) };
+}
+
+export function randomSettings(recoil: boolean): CrosshairSettings {
+    const style = randomInt(0, 9) as Style;
+    const outlineRoll = Math.random();
+
+    return {
+        ...defaultSettings(),
+        style,
+        recoil,
+        outline: outlineRoll < 0.55 ? Outline.Full : outlineRoll < 0.65 ? Outline.Half : Outline.None,
+        dot: randomChance(0.25),
+        tStyle: randomChance(0.1),
+        gap: style === Style.DynamicCrossClassic ? randomInt(-3, 3) : randomInt(0, 5),
+        thickness: randomInt(1, 3),
+        length: randomInt(2, 12),
+        spreadLimit: randomInt(0, 160),
+        color: randomColor(),
+        outlineColor: randomChance(0.5) ? { r: 0, g: 0, b: 0, a: randomInt(160, 255) } : { ...randomColor(), a: randomInt(160, 255) },
+        splitDist: randomInt(2, 10),
+        innerSplitAlpha: randomStep(0, 1, 0.05),
+        outerSplitAlpha: randomStep(0.3, 1, 0.05),
+        splitRatio: randomStep(0.2, 0.8, 0.05),
+    };
+}
+
 export function cloneSettings(settings: CrosshairSettings): CrosshairSettings {
     return {
         ...settings,

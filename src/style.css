@@ -206,8 +206,6 @@ body {
     min-height: 0;
     overflow-y: auto;
     padding-bottom: 64px;
-    scrollbar-width: thin;
-    scrollbar-color: #ffffff30 transparent;
 }
 
 .settings-bg {
@@ -366,6 +364,7 @@ body {
     margin-right: 10px;
     cursor: pointer;
     touch-action: none;
+    user-select: none;
 }
 
 .slider__track {
@@ -565,7 +564,7 @@ body {
 }
 
 .xhair-ctrl-btn:hover {
-    background: rgba(40, 40, 40, 0.75);
+    background-color: rgba(40, 40, 40, 0.75);
 }
 
 .xhair-ctrl-btn > span {
@@ -1230,8 +1229,6 @@ body {
     padding-bottom: 6px;
     overflow-x: auto;
     overflow-y: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
 }
 
 .crosshair-history__tab {
@@ -1398,4 +1395,126 @@ body {
     transform: translateX(-50%);
     z-index: 2;
     pointer-events: none;
+}
+
+.code-field {
+    position: relative;
+}
+
+.saved-crosshairs {
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    bottom: 40px;
+    padding: 8px;
+    background-color: rgba(0, 0, 0, 0.6);
+    border-radius: var(--btn-radius);
+    box-shadow: var(--shadow);
+    z-index: 20;
+}
+
+.saved-crosshairs__form {
+    display: flex;
+    margin-bottom: 6px;
+}
+
+.saved-crosshairs__list {
+    max-height: calc(64px * 2.25);
+    overflow-y: auto;
+}
+
+.saved-crosshairs__empty {
+    padding: 16px;
+    font-size: 16px;
+    color: rgba(222, 222, 222, 0.5);
+}
+
+.saved-crosshair {
+    height: 64px;
+    padding: 0 8px;
+    background: none;
+}
+
+.saved-crosshair__thumb {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+}
+
+.saved-crosshair__thumb > canvas {
+    image-rendering: pixelated;
+}
+
+.saved-crosshair__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.saved-crosshair__remove {
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    background: url("/assets/ui/trash.svg") no-repeat center / 18px 18px;
+    border-radius: 3px;
+    opacity: 0.5;
+    transition: opacity 0.1s, background-color 0.1s;
+}
+
+.saved-crosshair__remove:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+    opacity: 1;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+::-webkit-scrollbar-track {
+    margin: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    min-height: 32px;
+    background-color: rgba(255, 255, 255, 0.16);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    transition: background-color 0.2s ease-in-out;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+    background-color: rgba(255, 255, 255, 0.24);
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+}
+
+.xhair-ctrl-btn,
+.code-field__entry,
+.preview-badge,
+.demo-label,
+.saved-crosshairs {
+    background-image: url("/assets/ui/bluedots_faint.png");
+    background-size: 360px 360px;
+    backdrop-filter: blur(10px);
 }

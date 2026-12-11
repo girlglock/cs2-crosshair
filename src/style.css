@@ -842,7 +842,7 @@ body {
     width: 192px;
     height: 192px;
     image-rendering: pixelated;
-    border: 2px solid #cccccc30;
+    outline: 2px solid #cccccc30;
     z-index: 2;
     pointer-events: none;
 }

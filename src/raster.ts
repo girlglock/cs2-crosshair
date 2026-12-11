@@ -4,6 +4,7 @@ import { type Rgba } from "./settings.ts";
 import fullscreenVertex from "./shaders/fullscreen.vert?raw";
 import crosshairFragment from "./shaders/crosshair.frag?raw";
 import presentFragment from "./shaders/present.frag?raw";
+import magnifyFragment from "./shaders/magnify.frag?raw";
 
 const MAX_PRIMS = 64;
 
@@ -96,6 +97,7 @@ interface GlState {
     gl: WebGL2RenderingContext;
     crosshair: WebGLProgram;
     present: WebGLProgram;
+    magnify: WebGLProgram;
     primBuffer: WebGLBuffer;
     background: WebGLTexture;
     frame: Target;
@@ -156,6 +158,7 @@ function createTarget(gl: WebGL2RenderingContext): Target {
 function createState(gl: WebGL2RenderingContext): GlState {
     const crosshair = link(gl, CROSSHAIR_FRAGMENT);
     const present = link(gl, presentFragment);
+    const magnify = link(gl, magnifyFragment);
 
     gl.uniformBlockBinding(crosshair, gl.getUniformBlockIndex(crosshair, "Prims"), 0);
 
@@ -169,6 +172,7 @@ function createState(gl: WebGL2RenderingContext): GlState {
         gl,
         crosshair,
         present,
+        magnify,
         primBuffer,
         background: createTexture(gl),
         frame: createTarget(gl),
@@ -194,7 +198,8 @@ export class Rasterizer {
 
     private readonly display: HTMLCanvasElement;
     private state: GlState | null = null;
-    private backgroundImage: ImageData | null = null;
+    private placement: Placement = { x: 0, y: 0, width: 0, height: 0 };
+    private backgroundImage: OffscreenCanvas | null = null;
     private readonly primData = new Float32Array(MAX_PRIMS * PRIM_FLOATS);
 
     constructor(display: HTMLCanvasElement) {
@@ -228,7 +233,7 @@ export class Rasterizer {
         });
     }
 
-    setBackground(image: ImageData): void {
+    setBackground(image: OffscreenCanvas): void {
         this.backgroundImage = image;
         this.width = image.width;
         this.height = image.height;
@@ -302,6 +307,8 @@ export class Rasterizer {
     }
 
     present(placement: Placement): void {
+        this.placement = placement;
+
         if (!this.state) {
             return;
         }
@@ -335,25 +342,29 @@ export class Rasterizer {
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
-    readDisplay(x: number, y: number, width: number, height: number): ImageData {
-        const image = new ImageData(width, height);
-
-        if (!this.state) {
-            return image;
+    magnify(sourceX: number, sourceY: number, sourceSize: number, target: Placement): void {
+        if (!this.state || this.width === 0 || target.width <= 0 || target.height <= 0) {
+            return;
         }
 
-        const gl = this.state.gl;
-        const flipped = new Uint8Array(width * height * 4);
-        const rowBytes = width * 4;
+        const state = this.state;
+        const gl = state.gl;
+        const program = state.magnify;
+        const viewportY = this.display.height - target.y - target.height;
 
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-        gl.readPixels(x, this.display.height - y - height, width, height, gl.RGBA, gl.UNSIGNED_BYTE, flipped);
-
-        for (let row = 0; row < height; row++) {
-            image.data.set(flipped.subarray((height - 1 - row) * rowBytes, (height - row) * rowBytes), row * rowBytes);
-        }
-
-        return image;
+        gl.viewport(target.x, viewportY, target.width, target.height);
+        gl.useProgram(program);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, state.frame.texture);
+        gl.uniform1i(gl.getUniformLocation(program, "frame"), 0);
+        gl.uniform2f(gl.getUniformLocation(program, "viewportOrigin"), target.x, viewportY);
+        gl.uniform2f(gl.getUniformLocation(program, "viewportSize"), target.width, target.height);
+        gl.uniform2f(gl.getUniformLocation(program, "sourceOrigin"), sourceX, sourceY);
+        gl.uniform1f(gl.getUniformLocation(program, "sourceSize"), sourceSize);
+        gl.uniform2f(gl.getUniformLocation(program, "placementOrigin"), this.placement.x, this.placement.y);
+        gl.uniform2f(gl.getUniformLocation(program, "placementSize"), this.placement.width, this.placement.height);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
     renderTransparent(prims: Prim[], bounds: Bounds): ImageData {

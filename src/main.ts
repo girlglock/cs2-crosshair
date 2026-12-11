@@ -220,7 +220,7 @@ class CrosshairSurface {
         const ctx = offscreen.getContext("2d")!;
 
         this.paintBackground(ctx, this.width, this.height);
-        this.rasterizer.setBackground(ctx.getImageData(0, 0, this.width, this.height));
+        this.rasterizer.setBackground(offscreen);
         this.backgroundDirty = false;
     }
 
@@ -1106,23 +1106,11 @@ window.addEventListener("keyup", (event) => {
 const magnifier = $<HTMLCanvasElement>("magnifier");
 const magnifierCtx = magnifier.getContext("2d")!;
 
-const magnifierSource = new OffscreenCanvas(MAGNIFIER_SOURCE, MAGNIFIER_SOURCE);
-
-function drawMagnifier(): void {
+function drawMagnifierGrid(): void {
     const size = magnifier.width;
     const zoom = size / MAGNIFIER_SOURCE;
-    const frame = framePlacement();
 
-    const crosshairCenterX = lastFrame?.centerX ?? Math.round(crosshairX);
-    const crosshairCenterY = lastFrame?.centerY ?? Math.round(crosshairY);
-    const centerX = displayOffsetX() + frame.x + (crosshairCenterX + 0.5) * (frame.width / surface.width);
-    const centerY = displayOffsetY() + frame.y + (crosshairCenterY + 0.5) * (frame.height / surface.height);
-    const sourceX = Math.floor(centerX) - MAGNIFIER_SOURCE / 2;
-    const sourceY = Math.floor(centerY) - MAGNIFIER_SOURCE / 2;
-
-    magnifierSource.getContext("2d")!.putImageData(surface.rasterizer.readDisplay(sourceX, sourceY, MAGNIFIER_SOURCE, MAGNIFIER_SOURCE), 0, 0);
-    magnifierCtx.imageSmoothingEnabled = false;
-    magnifierCtx.drawImage(magnifierSource, 0, 0, size, size);
+    magnifierCtx.clearRect(0, 0, size, size);
     magnifierCtx.strokeStyle = "rgba(255, 255, 255, 0.08)";
     magnifierCtx.lineWidth = 1;
     magnifierCtx.beginPath();
@@ -1135,6 +1123,31 @@ function drawMagnifier(): void {
     }
 
     magnifierCtx.stroke();
+}
+
+drawMagnifierGrid();
+
+function drawMagnifier(): void {
+    const frame = framePlacement();
+
+    const crosshairCenterX = lastFrame?.centerX ?? Math.round(crosshairX);
+    const crosshairCenterY = lastFrame?.centerY ?? Math.round(crosshairY);
+    const centerX = displayOffsetX() + frame.x + (crosshairCenterX + 0.5) * (frame.width / surface.width);
+    const centerY = displayOffsetY() + frame.y + (crosshairCenterY + 0.5) * (frame.height / surface.height);
+    const sourceX = Math.floor(centerX) - MAGNIFIER_SOURCE / 2;
+    const sourceY = Math.floor(centerY) - MAGNIFIER_SOURCE / 2;
+
+    const displayRect = display.getBoundingClientRect();
+    const magnifierRect = magnifier.getBoundingClientRect();
+    const scaleX = display.width / displayRect.width;
+    const scaleY = display.height / displayRect.height;
+
+    surface.rasterizer.magnify(sourceX, sourceY, MAGNIFIER_SOURCE, {
+        x: Math.round((magnifierRect.left - displayRect.left) * scaleX),
+        y: Math.round((magnifierRect.top - displayRect.top) * scaleY),
+        width: Math.round(magnifierRect.width * scaleX),
+        height: Math.round(magnifierRect.height * scaleY),
+    });
 }
 
 //cl_crosshair_recoil, the 90 fov is horizontal on 4:3 so half the screen height spans tan 0.75

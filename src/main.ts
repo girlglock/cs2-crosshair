@@ -75,6 +75,7 @@ interface Stored {
     map?: number;
     weapon?: string;
     animate?: boolean;
+    lockHeight?: boolean;
 }
 
 const stored: Stored = (() => {
@@ -109,6 +110,7 @@ let airborne = false;
 let moveSpeed = 0;
 let firingHeld = false;
 let idleAnimation = stored.animate ?? true;
+let heightLocked = stored.lockHeight ?? false;
 
 const weaponSim = new WeaponSim(WEAPONS.find((weapon) => weapon.id === (stored.weapon ?? "weapon_ak47")) ?? WEAPONS[0]);
 
@@ -121,6 +123,7 @@ function save(): void {
         map: mapIndex,
         weapon: weaponSim.weapon.id,
         animate: idleAnimation,
+        lockHeight: heightLocked,
     };
 
     try {
@@ -152,7 +155,7 @@ for (const candidate of [initialHash, stored.code ?? ""]) {
         source = result.settings;
         fromCsgo = result.csgo;
 
-        if (source.screenHeight > 0 && source.screenHeight !== gameHeight) {
+        if (!heightLocked && source.screenHeight > 0 && source.screenHeight !== gameHeight) {
             gameHeight = source.screenHeight;
             aspect = PRESET_ASPECT[gameHeight] ?? aspect;
         }
@@ -522,7 +525,7 @@ function replaceSettings(next: CrosshairSettings, applyHeight = false, lookup: s
 }
 
 function applyCodeHeight(height: number): void {
-    if (height <= 0 || height === gameHeight) {
+    if (heightLocked || height <= 0 || height === gameHeight) {
         return;
     }
 
@@ -620,6 +623,25 @@ function buildPreviewSettings(): void {
         customControl.refresh();
         refreshCustomRow();
     });
+
+    const lockButton = document.createElement("button");
+
+    const refreshLock = () => {
+        lockButton.classList.toggle("height-lock--locked", heightLocked);
+        lockButton.title = heightLocked ? "Screen height is locked" : "Lock the screen height so loaded codes wont change it";
+    };
+
+    lockButton.type = "button";
+    lockButton.className = "height-lock";
+
+    lockButton.addEventListener("click", () => {
+        heightLocked = !heightLocked;
+        refreshLock();
+        save();
+    });
+
+    refreshLock();
+    heightControl.element.insertBefore(lockButton, heightControl.element.querySelector(".dropdown"));
 
     customRow = customControl.element;
     previewControls.push(heightControl, customControl);

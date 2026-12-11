@@ -1,105 +1,13 @@
-//csgo_crosshair.vfx shader
 
 import { type Prim, PrimType } from "./builder.ts";
 import { type Rgba } from "./settings.ts";
+import fullscreenVertex from "./shaders/fullscreen.vert?raw";
+import crosshairFragment from "./shaders/crosshair.frag?raw";
+import presentFragment from "./shaders/present.frag?raw";
 
-const HALF_PI = 1.5707963705062866;
-const PI = 3.1415927410125732;
-const QUARTER_PI = 0.7853981852531433;
-const TWO_OVER_PI = 0.6366197466850281;
+const MAX_PRIMS = 64;
 
-export function srgbToLinear(channel: number): number {
-    const value = Math.min(1, Math.max(0, channel / 255));
-
-    return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
-}
-
-export function linearToSrgb(value: number): number {
-    const clamped = Math.min(1, Math.max(0, value));
-    const encoded = clamped <= 0.0031308 ? clamped * 12.92 : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
-
-    return Math.round(encoded * 255);
-}
-
-const SRGB_TO_LINEAR = new Float32Array(256);
-
-for (let i = 0; i < 256; i++) {
-    SRGB_TO_LINEAR[i] = srgbToLinear(i);
-}
-
-const LINEAR_STEPS = 4096;
-const LINEAR_TO_SRGB = new Uint8Array(LINEAR_STEPS + 1);
-
-for (let i = 0; i <= LINEAR_STEPS; i++) {
-    LINEAR_TO_SRGB[i] = linearToSrgb(i / LINEAR_STEPS);
-}
-
-function encode(value: number): number {
-    if (value <= 0) {
-        return 0;
-    }
-
-    if (value >= 1) {
-        return 255;
-    }
-
-    if (value < 0.01) {
-        return linearToSrgb(value);
-    }
-
-    return LINEAR_TO_SRGB[Math.round(value * LINEAR_STEPS)];
-}
-
-//hlsl
-function smoothstep(edge0: number, edge1: number, x: number): number {
-    const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
-
-    return t * t * (3 - 2 * t);
-}
-
-interface GpuPrim {
-    type: PrimType;
-    x: number;
-    y: number;
-    z: number;
-    w: number;
-    angle: number;
-    extLow: number;
-    extHigh: number;
-    fillR: number;
-    fillG: number;
-    fillB: number;
-    fillA: number;
-    outR: number;
-    outG: number;
-    outB: number;
-    outA: number;
-}
-
-function toGpu(prim: Prim): GpuPrim {
-    const color = (rgba: Rgba) => [SRGB_TO_LINEAR[rgba.r], SRGB_TO_LINEAR[rgba.g], SRGB_TO_LINEAR[rgba.b], rgba.a / 255];
-    const fill = color(prim.fill);
-    const outline = color(prim.outline);
-
-    return {
-        type: prim.type,
-        x: prim.params[0],
-        y: prim.params[1],
-        z: prim.params[2],
-        w: prim.params[3],
-        angle: prim.angle,
-        extLow: prim.outlineExt[0],
-        extHigh: prim.outlineExt[1],
-        fillR: fill[0],
-        fillG: fill[1],
-        fillB: fill[2],
-        fillA: fill[3],
-        outR: outline[0],
-        outG: outline[1],
-        outB: outline[2],
-        outA: outline[3],
-    };
-}
+const PRIM_FLOATS = 16;
 
 export interface Bounds {
     x0: number;
@@ -161,170 +69,310 @@ export function unionBounds(prims: Prim[], width: number, height: number): Bound
     return { x0, y0, x1, y1 };
 }
 
-function coverage(prim: GpuPrim, px: number, py: number, out: Float64Array): void {
-    if (prim.type === PrimType.Ring || prim.type === PrimType.QuadRing) {
-        const dx = px - prim.x;
-        const dy = py - prim.y;
-        const angle = Math.atan2(dx, -dy);
-        const inner = prim.z - prim.w;
-        const dist = Math.sqrt(dx * dx + dy * dy);
+function srgbToLinear(channel: number): number {
+    const value = Math.min(1, Math.max(0, channel / 255));
 
-        const side = Math.max(smoothstep(0, HALF_PI, angle), smoothstep(-HALF_PI, -PI, angle));
-        const lerpLow = prim.extLow + (prim.extHigh - prim.extLow) * side;
-        const lerpHigh = prim.extHigh + (prim.extLow - prim.extHigh) * side;
-        const outlineOuter = prim.z + lerpLow;
-        const outlineInner = inner - lerpHigh;
+    return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+}
 
-        let outline = smoothstep(outlineOuter + 0.5, outlineOuter - 0.5, dist) * smoothstep(outlineInner - 0.5, outlineInner + 0.5, dist);
-        let fill = smoothstep(prim.z + 0.5, prim.z - 0.5, dist) * smoothstep(inner - 0.5, inner + 0.5, dist);
+function withDefines(source: string, defines: Record<string, number>): string {
+    const lines = Object.entries(defines).map(([name, value]) => "#define " + name + " " + value);
 
-        if (prim.type === PrimType.QuadRing) {
-            const fromDiagonal = Math.abs(angle - Math.floor(angle * TWO_OVER_PI) * HALF_PI - QUARTER_PI);
-            const radius = Math.max(dist, 1);
-            const halfAngle = 0.5 * prim.angle;
-            const halfPixel = 0.5 / radius;
+    return source.replace("#version 300 es", "#version 300 es\n" + lines.join("\n"));
+}
 
-            outline *= smoothstep(halfAngle + (lerpLow + 0.5) / radius, halfAngle + (lerpLow - 0.5) / radius, fromDiagonal);
-            fill *= smoothstep(halfAngle + halfPixel, halfAngle - halfPixel, fromDiagonal);
-        }
+const CROSSHAIR_FRAGMENT = withDefines(crosshairFragment, {
+    MAX_PRIMS,
+    TYPE_RING: PrimType.Ring,
+    TYPE_QUAD_RING: PrimType.QuadRing,
+});
 
-        out[0] = outline;
-        out[1] = fill;
+interface Target {
+    texture: WebGLTexture;
+    framebuffer: WebGLFramebuffer;
+}
 
-        return;
+interface GlState {
+    gl: WebGL2RenderingContext;
+    crosshair: WebGLProgram;
+    present: WebGLProgram;
+    primBuffer: WebGLBuffer;
+    background: WebGLTexture;
+    frame: Target;
+    export: Target;
+}
+
+function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
+    const shader = gl.createShader(type)!;
+
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        throw new Error("crosshair shader: " + gl.getShaderInfoLog(shader));
     }
 
-    const insideOutline = px >= prim.x - prim.extLow && py >= prim.y - prim.extLow && px <= prim.z + prim.extHigh && py <= prim.w + prim.extHigh;
-    const insideFill = px >= prim.x && py >= prim.y && px <= prim.z && py <= prim.w;
+    return shader;
+}
 
-    out[0] = insideOutline ? 1 : 0;
-    out[1] = insideFill ? 1 : 0;
+function link(gl: WebGL2RenderingContext, fragment: string): WebGLProgram {
+    const program = gl.createProgram()!;
+
+    gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, fullscreenVertex));
+    gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragment));
+    gl.linkProgram(program);
+
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        throw new Error("crosshair shader: " + gl.getProgramInfoLog(program));
+    }
+
+    return program;
+}
+
+function createTexture(gl: WebGL2RenderingContext): WebGLTexture {
+    const texture = gl.createTexture()!;
+
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+    return texture;
+}
+
+function createTarget(gl: WebGL2RenderingContext): Target {
+    const texture = createTexture(gl);
+    const framebuffer = gl.createFramebuffer()!;
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    return { texture, framebuffer };
+}
+
+function createState(gl: WebGL2RenderingContext): GlState {
+    const crosshair = link(gl, CROSSHAIR_FRAGMENT);
+    const present = link(gl, presentFragment);
+
+    gl.uniformBlockBinding(crosshair, gl.getUniformBlockIndex(crosshair, "Prims"), 0);
+
+    const primBuffer = gl.createBuffer()!;
+
+    gl.bindBuffer(gl.UNIFORM_BUFFER, primBuffer);
+    gl.bufferData(gl.UNIFORM_BUFFER, MAX_PRIMS * PRIM_FLOATS * 4, gl.DYNAMIC_DRAW);
+    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, primBuffer);
+
+    return {
+        gl,
+        crosshair,
+        present,
+        primBuffer,
+        background: createTexture(gl),
+        frame: createTarget(gl),
+        export: createTarget(gl),
+    };
+}
+
+function resizeTarget(gl: WebGL2RenderingContext, target: Target, width: number, height: number): void {
+    gl.bindTexture(gl.TEXTURE_2D, target.texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+}
+
+export interface Placement {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
 }
 
 export class Rasterizer {
     width = 0;
     height = 0;
 
-    private background = new Float32Array(0);
-    private backgroundBytes: Uint8ClampedArray = new Uint8ClampedArray(0);
+    private readonly display: HTMLCanvasElement;
+    private state: GlState | null = null;
+    private backgroundImage: ImageData | null = null;
+    private readonly primData = new Float32Array(MAX_PRIMS * PRIM_FLOATS);
 
-    setBackground(width: number, height: number, rgba: Uint8ClampedArray): void {
-        this.width = width;
-        this.height = height;
-        this.backgroundBytes = rgba;
-        this.background = new Float32Array(width * height * 3);
+    constructor(display: HTMLCanvasElement) {
+        this.display = display;
 
-        for (let i = 0, j = 0; i < width * height * 4; i += 4, j += 3) {
-            this.background[j] = SRGB_TO_LINEAR[rgba[i]];
-            this.background[j + 1] = SRGB_TO_LINEAR[rgba[i + 1]];
-            this.background[j + 2] = SRGB_TO_LINEAR[rgba[i + 2]];
+        const gl = display.getContext("webgl2", {
+            alpha: false,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            preserveDrawingBuffer: true,
+        });
+
+        if (!gl) {
+            throw new Error("this browser has no webgl2, the crosshair preview needs it");
+        }
+
+        this.state = createState(gl);
+
+        display.addEventListener("webglcontextlost", (event) => {
+            event.preventDefault();
+            this.state = null;
+        });
+
+        display.addEventListener("webglcontextrestored", () => {
+            this.state = createState(gl);
+
+            if (this.backgroundImage) {
+                this.setBackground(this.backgroundImage);
+            }
+        });
+    }
+
+    setBackground(image: ImageData): void {
+        this.backgroundImage = image;
+        this.width = image.width;
+        this.height = image.height;
+
+        if (!this.state) {
+            return;
+        }
+
+        const gl = this.state.gl;
+
+        gl.bindTexture(gl.TEXTURE_2D, this.state.background);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+        gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
+        resizeTarget(gl, this.state.frame, image.width, image.height);
+    }
+
+    private upload(state: GlState, prims: Prim[]): number {
+        const count = Math.min(prims.length, MAX_PRIMS);
+
+        const color = (rgba: Rgba, offset: number) => {
+            this.primData[offset] = srgbToLinear(rgba.r);
+            this.primData[offset + 1] = srgbToLinear(rgba.g);
+            this.primData[offset + 2] = srgbToLinear(rgba.b);
+            this.primData[offset + 3] = rgba.a / 255;
+        };
+
+        for (let i = 0; i < count; i++) {
+            const prim = prims[i];
+            const offset = i * PRIM_FLOATS;
+
+            this.primData.set(prim.params, offset);
+            this.primData[offset + 4] = prim.type;
+            this.primData[offset + 5] = prim.angle;
+            this.primData[offset + 6] = prim.outlineExt[0];
+            this.primData[offset + 7] = prim.outlineExt[1];
+            color(prim.fill, offset + 8);
+            color(prim.outline, offset + 12);
+        }
+
+        const gl = state.gl;
+
+        gl.bindBuffer(gl.UNIFORM_BUFFER, state.primBuffer);
+        gl.bufferSubData(gl.UNIFORM_BUFFER, 0, this.primData, 0, count * PRIM_FLOATS);
+
+        return count;
+    }
+
+    private drawCrosshair(state: GlState, target: Target, prims: Prim[], transparent: boolean, bounds: Bounds): void {
+        const gl = state.gl;
+        const program = state.crosshair;
+        const uniform = (name: string) => gl.getUniformLocation(program, name);
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, target.framebuffer);
+        gl.viewport(0, 0, bounds.x1 - bounds.x0 + 1, bounds.y1 - bounds.y0 + 1);
+        gl.useProgram(program);
+        gl.uniform1i(uniform("primCount"), this.upload(state, prims));
+        gl.uniform1i(uniform("transparent"), transparent ? 1 : 0);
+        gl.uniform2i(uniform("origin"), bounds.x0, bounds.y0);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, state.background);
+        gl.uniform1i(uniform("background"), 0);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+
+    render(prims: Prim[]): void {
+        if (this.state && this.width > 0) {
+            this.drawCrosshair(this.state, this.state.frame, prims, false, { x0: 0, y0: 0, x1: this.width - 1, y1: this.height - 1 });
         }
     }
 
-    get backgroundData(): Uint8ClampedArray {
-        return this.backgroundBytes;
+    present(placement: Placement): void {
+        if (!this.state) {
+            return;
+        }
+
+        const state = this.state;
+        const gl = state.gl;
+        const program = state.present;
+        const smooth = placement.width !== this.width || placement.height !== this.height;
+        const viewportY = this.display.height - placement.y - placement.height;
+
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, this.display.width, this.display.height);
+        gl.clearColor(0, 0, 0, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+
+        if (this.width === 0) {
+            return;
+        }
+
+        //TODO: need to find a better filter that matches fsb scaling more closely
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, state.frame.texture);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, smooth ? gl.LINEAR : gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, smooth ? gl.LINEAR : gl.NEAREST);
+
+        gl.viewport(placement.x, viewportY, placement.width, placement.height);
+        gl.useProgram(program);
+        gl.uniform1i(gl.getUniformLocation(program, "frame"), 0);
+        gl.uniform2f(gl.getUniformLocation(program, "viewportOrigin"), placement.x, viewportY);
+        gl.uniform2f(gl.getUniformLocation(program, "viewportSize"), placement.width, placement.height);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
-    render(prims: Prim[], bounds: Bounds): ImageData {
-        const regionWidth = bounds.x1 - bounds.x0 + 1;
-        const regionHeight = bounds.y1 - bounds.y0 + 1;
-        const image = new ImageData(regionWidth, regionHeight);
-        const data = image.data;
-        const gpu = prims.map(toGpu);
-        const cov = new Float64Array(2);
-        const src = new Float64Array(4);
+    readDisplay(x: number, y: number, width: number, height: number): ImageData {
+        const image = new ImageData(width, height);
 
-        for (let row = 0; row < regionHeight; row++) {
-            const py = bounds.y0 + row;
+        if (!this.state) {
+            return image;
+        }
 
-            for (let col = 0; col < regionWidth; col++) {
-                const px = bounds.x0 + col;
+        const gl = this.state.gl;
+        const flipped = new Uint8Array(width * height * 4);
+        const rowBytes = width * 4;
 
-                shade(gpu, px, py, cov, src);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(x, this.display.height - y - height, width, height, gl.RGBA, gl.UNSIGNED_BYTE, flipped);
 
-                const alpha = src[3];
-                const bgIdx = (py * this.width + px) * 3;
-                const dstIdx = (row * regionWidth + col) * 4;
-
-                data[dstIdx] = encode(src[0] + this.background[bgIdx] * (1 - alpha));
-                data[dstIdx + 1] = encode(src[1] + this.background[bgIdx + 1] * (1 - alpha));
-                data[dstIdx + 2] = encode(src[2] + this.background[bgIdx + 2] * (1 - alpha));
-                data[dstIdx + 3] = 255;
-            }
+        for (let row = 0; row < height; row++) {
+            image.data.set(flipped.subarray((height - 1 - row) * rowBytes, (height - row) * rowBytes), row * rowBytes);
         }
 
         return image;
     }
 
     renderTransparent(prims: Prim[], bounds: Bounds): ImageData {
-        const regionWidth = bounds.x1 - bounds.x0 + 1;
-        const regionHeight = bounds.y1 - bounds.y0 + 1;
-        const image = new ImageData(regionWidth, regionHeight);
-        const data = image.data;
-        const gpu = prims.map(toGpu);
-        const cov = new Float64Array(2);
-        const src = new Float64Array(4);
+        const width = bounds.x1 - bounds.x0 + 1;
+        const height = bounds.y1 - bounds.y0 + 1;
+        const image = new ImageData(width, height);
 
-        for (let row = 0; row < regionHeight; row++) {
-            for (let col = 0; col < regionWidth; col++) {
-                shade(gpu, bounds.x0 + col, bounds.y0 + row, cov, src);
-
-                const alpha = src[3];
-                const dstIdx = (row * regionWidth + col) * 4;
-
-                if (alpha <= 0) {
-                    continue;
-                }
-
-                data[dstIdx] = encode(src[0] / alpha);
-                data[dstIdx + 1] = encode(src[1] / alpha);
-                data[dstIdx + 2] = encode(src[2] / alpha);
-                data[dstIdx + 3] = Math.round(Math.min(1, alpha) * 255);
-            }
+        if (!this.state) {
+            return image;
         }
+
+        const state = this.state;
+        const gl = state.gl;
+
+        resizeTarget(gl, state.export, width, height);
+        this.drawCrosshair(state, state.export, prims, true, bounds);
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(image.data.buffer));
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
         return image;
     }
 }
-
-// premulted linear rgb and alpha
-function shade(gpu: GpuPrim[], px: number, py: number, cov: Float64Array, src: Float64Array): void {
-    let fillR = 0;
-    let fillG = 0;
-    let fillB = 0;
-    let fillA = 0;
-    let outR = 0;
-    let outG = 0;
-    let outB = 0;
-    let outA = 0;
-
-    for (const prim of gpu) {
-        coverage(prim, px, py, cov);
-
-        const fa = cov[1] * prim.fillA;
-
-        if (fa >= fillA) {
-            fillR = prim.fillR;
-            fillG = prim.fillG;
-            fillB = prim.fillB;
-            fillA = fa;
-        }
-
-        const oa = cov[0] * prim.outA;
-
-        if (oa >= outA) {
-            outR = prim.outR;
-            outG = prim.outG;
-            outB = prim.outB;
-            outA = oa;
-        }
-    }
-
-    const outlineWeight = (1 - fillA) * outA;
-
-    src[0] = outR * outlineWeight * (1 - fillA) + fillR * fillA;
-    src[1] = outG * outlineWeight * (1 - fillA) + fillG * fillA;
-    src[2] = outB * outlineWeight * (1 - fillA) + fillB * fillA;
-    src[3] = outlineWeight + (1 - outlineWeight) * fillA;
-}
-

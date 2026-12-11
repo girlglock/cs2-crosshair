@@ -190,20 +190,15 @@ function updateBackdrop(): void {
 type BackgroundPainter = (ctx: OffscreenCanvasRenderingContext2D, width: number, height: number) => void;
 
 class CrosshairSurface {
-    readonly canvas: HTMLCanvasElement;
-    readonly ctx: CanvasRenderingContext2D;
-    readonly rasterizer = new Rasterizer();
+    readonly rasterizer: Rasterizer;
     width = 0;
     height = 0;
     backgroundDirty = true;
 
-    private background: ImageData | null = null;
-    private lastBounds: Bounds | null = null;
     private readonly paintBackground: BackgroundPainter;
 
-    constructor(canvas: HTMLCanvasElement, paintBackground: BackgroundPainter) {
-        this.canvas = canvas;
-        this.ctx = canvas.getContext("2d")!;
+    constructor(display: HTMLCanvasElement, paintBackground: BackgroundPainter) {
+        this.rasterizer = new Rasterizer(display);
         this.paintBackground = paintBackground;
     }
 
@@ -217,8 +212,6 @@ class CrosshairSurface {
 
         this.width = width;
         this.height = height;
-        this.canvas.width = width;
-        this.canvas.height = height;
         this.backgroundDirty = true;
     }
 
@@ -227,10 +220,7 @@ class CrosshairSurface {
         const ctx = offscreen.getContext("2d")!;
 
         this.paintBackground(ctx, this.width, this.height);
-        this.background = ctx.getImageData(0, 0, this.width, this.height);
-        this.rasterizer.setBackground(this.width, this.height, this.background.data);
-        this.ctx.putImageData(this.background, 0, 0);
-        this.lastBounds = null;
+        this.rasterizer.setBackground(ctx.getImageData(0, 0, this.width, this.height));
         this.backgroundDirty = false;
     }
 
@@ -239,23 +229,13 @@ class CrosshairSurface {
             this.rebuildBackground();
         }
 
-        const bounds = unionBounds(prims, this.width, this.height);
-
-        if (this.background && this.lastBounds) {
-            const { x0, y0, x1, y1 } = this.lastBounds;
-
-            this.ctx.putImageData(this.background, 0, 0, x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-        }
-
-        if (bounds) {
-            this.ctx.putImageData(this.rasterizer.render(prims, bounds), bounds.x0, bounds.y0);
-        }
-
-        this.lastBounds = bounds;
+        this.rasterizer.render(prims);
     }
 }
 
-const surface = new CrosshairSurface(document.createElement("canvas"), (ctx, width, height) => {
+const display = $<HTMLCanvasElement>("monitor");
+
+const surface = new CrosshairSurface(display, (ctx, width, height) => {
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, width, height);
 
@@ -281,9 +261,6 @@ function applyGameSize(): void {
     surface.setSize(gameWidth(), gameHeight);
     savedThumbnailsDirty = true;
 }
-
-const display = $<HTMLCanvasElement>("monitor");
-const displayCtx = display.getContext("2d")!;
 
 interface Rect {
     x: number;
@@ -326,15 +303,8 @@ const displayOffsetY = () => Math.floor(display.height / 2) - Math.floor(monitor
 
 function present(): void {
     const frame = framePlacement();
-    const identity = frame.width === surface.width && frame.height === surface.height;
 
-    displayCtx.fillStyle = "#000";
-    displayCtx.fillRect(0, 0, display.width, display.height);
-
-    //TODO: need to find a better filter that matches fsb scaling more closely
-    displayCtx.imageSmoothingEnabled = !identity;
-    displayCtx.imageSmoothingQuality = "low";
-    displayCtx.drawImage(surface.canvas, displayOffsetX() + frame.x, displayOffsetY() + frame.y, frame.width, frame.height);
+    surface.rasterizer.present({ x: displayOffsetX() + frame.x, y: displayOffsetY() + frame.y, width: frame.width, height: frame.height });
 }
 
 const menuColumn = $("menu-column");
@@ -1136,6 +1106,8 @@ window.addEventListener("keyup", (event) => {
 const magnifier = $<HTMLCanvasElement>("magnifier");
 const magnifierCtx = magnifier.getContext("2d")!;
 
+const magnifierSource = new OffscreenCanvas(MAGNIFIER_SOURCE, MAGNIFIER_SOURCE);
+
 function drawMagnifier(): void {
     const size = magnifier.width;
     const zoom = size / MAGNIFIER_SOURCE;
@@ -1148,8 +1120,9 @@ function drawMagnifier(): void {
     const sourceX = Math.floor(centerX) - MAGNIFIER_SOURCE / 2;
     const sourceY = Math.floor(centerY) - MAGNIFIER_SOURCE / 2;
 
+    magnifierSource.getContext("2d")!.putImageData(surface.rasterizer.readDisplay(sourceX, sourceY, MAGNIFIER_SOURCE, MAGNIFIER_SOURCE), 0, 0);
     magnifierCtx.imageSmoothingEnabled = false;
-    magnifierCtx.drawImage(display, sourceX, sourceY, MAGNIFIER_SOURCE, MAGNIFIER_SOURCE, 0, 0, size, size);
+    magnifierCtx.drawImage(magnifierSource, 0, 0, size, size);
     magnifierCtx.strokeStyle = "rgba(255, 255, 255, 0.08)";
     magnifierCtx.lineWidth = 1;
     magnifierCtx.beginPath();

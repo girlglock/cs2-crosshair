@@ -16,14 +16,11 @@ struct Prim {
     vec4 outline;
 };
 
-layout(std140) uniform Prims {
-    Prim prims[MAX_PRIMS];
-};
-
 uniform int primCount;
 uniform bool transparent;
 uniform ivec2 origin;
 uniform sampler2D background;
+uniform highp sampler2D prims;
 
 out vec4 color;
 
@@ -97,7 +94,13 @@ void main() {
             break;
         }
 
-        Prim prim = prims[i];
+        Prim prim = Prim(
+            texelFetch(prims, ivec2(0, i), 0),
+            texelFetch(prims, ivec2(1, i), 0),
+            texelFetch(prims, ivec2(2, i), 0),
+            texelFetch(prims, ivec2(3, i), 0)
+        );
+
         vec2 cover = coverage(prim, px, py);
         float fillAlpha = cover.y * prim.fill.a;
 

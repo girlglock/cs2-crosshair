@@ -98,7 +98,7 @@ interface GlState {
     crosshair: WebGLProgram;
     present: WebGLProgram;
     magnify: WebGLProgram;
-    primBuffer: WebGLBuffer;
+    primTexture: WebGLTexture;
     background: WebGLTexture;
     frame: Target;
     export: Target;
@@ -160,20 +160,16 @@ function createState(gl: WebGL2RenderingContext): GlState {
     const present = link(gl, presentFragment);
     const magnify = link(gl, magnifyFragment);
 
-    gl.uniformBlockBinding(crosshair, gl.getUniformBlockIndex(crosshair, "Prims"), 0);
+    const primTexture = createTexture(gl);
 
-    const primBuffer = gl.createBuffer()!;
-
-    gl.bindBuffer(gl.UNIFORM_BUFFER, primBuffer);
-    gl.bufferData(gl.UNIFORM_BUFFER, MAX_PRIMS * PRIM_FLOATS * 4, gl.DYNAMIC_DRAW);
-    gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, primBuffer);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, PRIM_FLOATS / 4, MAX_PRIMS, 0, gl.RGBA, gl.FLOAT, null);
 
     return {
         gl,
         crosshair,
         present,
         magnify,
-        primBuffer,
+        primTexture,
         background: createTexture(gl),
         frame: createTarget(gl),
         export: createTarget(gl),
@@ -200,6 +196,8 @@ export class Rasterizer {
     private state: GlState | null = null;
     private placement: Placement = { x: 0, y: 0, width: 0, height: 0 };
     private backgroundImage: OffscreenCanvas | null = null;
+    private drawn: Bounds | null = null;
+    private fullRedraw = true;
     private readonly primData = new Float32Array(MAX_PRIMS * PRIM_FLOATS);
 
     constructor(display: HTMLCanvasElement) {
@@ -210,7 +208,7 @@ export class Rasterizer {
             antialias: false,
             depth: false,
             stencil: false,
-            preserveDrawingBuffer: true,
+            preserveDrawingBuffer: false,
         });
 
         if (!gl) {
@@ -226,6 +224,7 @@ export class Rasterizer {
 
         display.addEventListener("webglcontextrestored", () => {
             this.state = createState(gl);
+            this.fullRedraw = true;
 
             if (this.backgroundImage) {
                 this.setBackground(this.backgroundImage);
@@ -250,6 +249,7 @@ export class Rasterizer {
         gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, image);
         resizeTarget(gl, this.state.frame, image.width, image.height);
+        this.fullRedraw = true;
     }
 
     private upload(state: GlState, prims: Prim[]): number {
@@ -277,8 +277,12 @@ export class Rasterizer {
 
         const gl = state.gl;
 
-        gl.bindBuffer(gl.UNIFORM_BUFFER, state.primBuffer);
-        gl.bufferSubData(gl.UNIFORM_BUFFER, 0, this.primData, 0, count * PRIM_FLOATS);
+        if (count > 0) {
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, state.primTexture);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, PRIM_FLOATS / 4, count, gl.RGBA, gl.FLOAT, this.primData, 0);
+        }
 
         return count;
     }
@@ -297,13 +301,45 @@ export class Rasterizer {
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, state.background);
         gl.uniform1i(uniform("background"), 0);
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, state.primTexture);
+        gl.uniform1i(uniform("prims"), 1);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
 
     render(prims: Prim[]): void {
-        if (this.state && this.width > 0) {
-            this.drawCrosshair(this.state, this.state.frame, prims, false, { x0: 0, y0: 0, x1: this.width - 1, y1: this.height - 1 });
+        if (!this.state || this.width === 0) {
+            return;
         }
+
+        const full = { x0: 0, y0: 0, x1: this.width - 1, y1: this.height - 1 };
+        const bounds = unionBounds(prims.slice(0, MAX_PRIMS), this.width, this.height);
+        const previous = this.drawn;
+
+        let dirty: Bounds | null = this.fullRedraw ? full : bounds;
+
+        if (!this.fullRedraw && previous) {
+            dirty = dirty ? {
+                x0: Math.min(dirty.x0, previous.x0),
+                y0: Math.min(dirty.y0, previous.y0),
+                x1: Math.max(dirty.x1, previous.x1),
+                y1: Math.max(dirty.y1, previous.y1),
+            } : previous;
+        }
+
+        this.drawn = bounds;
+        this.fullRedraw = false;
+
+        if (!dirty) {
+            return;
+        }
+
+        const gl = this.state.gl;
+
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(dirty.x0, dirty.y0, dirty.x1 - dirty.x0 + 1, dirty.y1 - dirty.y0 + 1);
+        this.drawCrosshair(this.state, this.state.frame, prims, false, full);
+        gl.disable(gl.SCISSOR_TEST);
     }
 
     present(placement: Placement): void {

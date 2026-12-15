@@ -130,22 +130,27 @@ function save(): void {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch { }
 
-    history.replaceState(null, "", "#" + (hashLookup ?? data.code));
+    history.replaceState(null, "", "#" + (hashLookup ? hashLookup + (hashDate ? "?d=" + hashDate : "") : data.code));
     showCode();
     document.title = (hashLookup && playerName ? playerName + "'s crosshair" : "cs2-crosshair-viewer") + " - " + location.host;
 }
 
-const readHash = (): string => {
+const readHash = (): { text: string; date: string | null } => {
+    let full = "";
+
     try {
-        return decodeURIComponent(location.hash.slice(1)).trim();
-    } catch {
-        return "";
-    }
+        full = decodeURIComponent(location.hash.slice(1)).trim();
+    } catch { }
+
+    const [text, query = ""] = full.split("?");
+
+    return { text: text.trim(), date: new URLSearchParams(query).get("d") };
 };
 
-const initialHash = readHash();
+const { text: initialHash, date: initialDate } = readHash();
 
 let hashLookup: string | null = initialHash && !decodeShareCode(initialHash).ok ? initialHash : null;
+let hashDate: string | null = hashLookup ? initialDate : null;
 let fromCsgo = false;
 
 for (const candidate of [initialHash, stored.code ?? ""]) {
@@ -413,6 +418,7 @@ function edit<K extends keyof CrosshairSettings>(key: K) {
             settings[key] = value;
             source = cloneSettings(settings);
             hashLookup = null;
+            hashDate = null;
             fromCsgo = false;
             onSettingsChanged();
         },
@@ -452,9 +458,9 @@ let playerName = "";
 function buildStyleSettings(): void {
     const container = $("style-settings");
 
-    search = buildSearch(container, ASSET_BASE + "players.json", ASSET_BASE + "ui/search.svg", () => gameHeight, (next) => crosshairImage(false, rescaleToScreen(next, gameHeight)), (next, name, hash, csgo) => {
+    search = buildSearch(container, ASSET_BASE + "players.json", ASSET_BASE + "ui/search.svg", () => gameHeight, (next) => crosshairImage(false, rescaleToScreen(next, gameHeight)), (next, name, hash, csgo, date) => {
         playerName = name;
-        replaceSettings(next, true, hash, csgo);
+        replaceSettings(next, true, hash, csgo, date);
     });
     container.appendChild(sectionTitle("Style Settings"));
 
@@ -511,9 +517,10 @@ function onSettingsChanged(): void {
     save();
 }
 
-function replaceSettings(next: CrosshairSettings, applyHeight = false, lookup: string | null = null, csgo = false): void {
+function replaceSettings(next: CrosshairSettings, applyHeight = false, lookup: string | null = null, csgo = false, date: string | null = null): void {
     source = cloneSettings(next);
     hashLookup = lookup;
+    hashDate = lookup ? date : null;
     fromCsgo = csgo;
 
     if (applyHeight) {
@@ -1301,26 +1308,27 @@ updateBackdrop();
 applyLayout();
 save();
 
-async function applyHash(text: string): Promise<void> {
+async function applyHash(text: string, date: string | null): Promise<void> {
     const decoded = decodeShareCode(text, gameHeight);
 
     if (decoded.ok) {
         replaceSettings(decoded.settings, true, null, decoded.csgo);
-    } else if (!(await search?.lookup(text))) {
+    } else if (!(await search?.lookup(text, date))) {
         hashLookup = null;
+        hashDate = null;
         save();
     }
 }
 
 if (hashLookup) {
-    applyHash(hashLookup);
+    applyHash(hashLookup, hashDate);
 }
 
 window.addEventListener("hashchange", () => {
-    const text = readHash();
+    const { text, date } = readHash();
 
-    if (text && text !== (hashLookup ?? encodeShareCode(source))) {
-        applyHash(text);
+    if (text && (text !== (hashLookup ?? encodeShareCode(source)) || date !== hashDate)) {
+        applyHash(text, date);
     }
 });
 

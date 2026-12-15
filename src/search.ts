@@ -289,6 +289,10 @@ function timeAgo(date: string | null): string {
     return plural(Math.floor(days / 365), "year");
 }
 
+const dayOf = (item: HistoryEntry): string | null => item.lastUsedAt?.slice(0, 10) ?? null;
+
+const historyLabel = (history: HistoryEntry[], index: number): string => index === 0 ? "Current" : timeAgo(history[index].lastUsedAt);
+
 function readEntry(entry: unknown): HistoryEntry | null {
     const code = (entry as { shareCode?: unknown })?.shareCode;
     const lastUsedAt = (entry as { lastUsedAt?: unknown })?.lastUsedAt;
@@ -352,7 +356,7 @@ async function fetchCrosshair(lookup: Lookup): Promise<{ name: string; steamId: 
 }
 
 export interface Search {
-    lookup(text: string): Promise<boolean>;
+    lookup(text: string, date?: string | null): Promise<boolean>;
 }
 
 export function buildSearch(
@@ -361,7 +365,7 @@ export function buildSearch(
     iconUrl: string,
     csgoHeight: () => number,
     thumbnail: (settings: CrosshairSettings) => HTMLCanvasElement | null,
-    onLoad: (settings: CrosshairSettings, name: string, hash: string | null, csgo: boolean) => void,
+    onLoad: (settings: CrosshairSettings, name: string, hash: string | null, csgo: boolean, date: string | null) => void,
 ): Search {
     const wrap = element("div", "player-search");
     const entryRow = element("div", "player-search__entry");
@@ -618,13 +622,20 @@ export function buildSearch(
         historyBar.classList.add("hidden");
     };
 
-    const showHistory = (history: HistoryEntry[], name: string, hash: string) => {
+    const showHistory = (history: HistoryEntry[], name: string, hash: string, selected: number) => {
         const tabs: HTMLElement[] = [];
 
         const entries = history.flatMap((item, i) => {
             const decoded = decodeShareCode(item.code, csgoHeight());
 
-            return decoded.ok ? [{ ...decoded, current: i === 0, label: i === 0 ? "Current" : timeAgo(item.lastUsedAt), card: buildCard(thumbnail(decoded.settings), item.stats) }] : [];
+            return decoded.ok ? [{
+                ...decoded,
+                current: i === 0,
+                selected: i === selected,
+                date: i === 0 ? null : dayOf(item),
+                label: historyLabel(history, i),
+                card: buildCard(thumbnail(decoded.settings), item.stats),
+            }] : [];
         });
 
         for (const item of entries) {
@@ -632,13 +643,13 @@ export function buildSearch(
 
             tab.type = "button";
             tab.appendChild(element("span", "", item.label));
-            tab.classList.toggle("selected", item.current);
+            tab.classList.toggle("selected", item.selected);
             tab.addEventListener("pointerenter", () => showPreview(tab, item.card));
             tab.addEventListener("pointerleave", hidePreview);
 
             tab.addEventListener("click", () => {
                 tabs.forEach((other) => other.classList.toggle("selected", other === tab));
-                onLoad(item.settings, name, item.current ? hash : null, item.csgo);
+                onLoad(item.settings, name, item.current || item.date ? hash : null, item.csgo, item.date);
                 setPlayerStatus(item.label, item.csgo);
             });
 
@@ -670,11 +681,11 @@ export function buildSearch(
         }
 
         clearHistory();
-        onLoad(decoded.settings, "", null, decoded.csgo);
+        onLoad(decoded.settings, "", null, decoded.csgo, null);
         setStatus("Loaded crosshair code" + (decoded.csgo ? ", converted from a CSGO code" : ""));
     };
 
-    const run = async (lookup: Lookup, hash = lookupHash(lookup)) => {
+    const run = async (lookup: Lookup, hash = lookupHash(lookup), date: string | null = null) => {
         if (busy) {
             return;
         }
@@ -693,17 +704,19 @@ export function buildSearch(
 
         try {
             const { name, steamId, history } = await fetchCrosshair(lookup);
-            const decoded = decodeShareCode(history[0].code, csgoHeight());
+            const dated = date ? history.findIndex((item, i) => i > 0 && dayOf(item) === date && decodeShareCode(item.code).ok) : -1;
+            const index = Math.max(0, dated);
+            const decoded = decodeShareCode(history[index].code, csgoHeight());
 
             if (!decoded.ok) {
                 throw new Error(name + " still has the old pre fancy crosshair update code");
             }
 
-            onLoad(decoded.settings, name, hash, decoded.csgo);
-            showHistory(history, name, hash);
+            onLoad(decoded.settings, name, hash, decoded.csgo, index > 0 ? date : null);
+            showHistory(history, name, hash, index);
             setStatus("");
             showPlayer(name, steamId);
-            setPlayerStatus("Current", decoded.csgo);
+            setPlayerStatus(historyLabel(history, index), decoded.csgo);
         } catch (error) {
             setStatus(error instanceof Error ? error.message : String(error), true);
         } finally {
@@ -783,7 +796,7 @@ export function buildSearch(
     });
 
     return {
-        lookup: async (text) => {
+        lookup: async (text, date) => {
             await loadPlayers(playersUrl);
 
             const lookup = parseHashLookup(text);
@@ -792,7 +805,7 @@ export function buildSearch(
                 return false;
             }
 
-            await run(lookup, text.trim());
+            await run(lookup, text.trim(), date ?? null);
 
             return true;
         },
